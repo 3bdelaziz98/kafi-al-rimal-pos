@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatCurrency, uid } from "@/lib/formatters";
-import { getAccountStatement, getBalance, postOpeningBalances } from "@/lib/journalEngine";
+import { getAccountStatement, getBalance } from "@/lib/journalEngine";
 import type { Party } from "@/lib/types";
 
 export const Route = createFileRoute("/_app/parties")({
