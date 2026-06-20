@@ -1,0 +1,65 @@
+import { createStore } from "./storage";
+import { SEED_ACCOUNTS } from "@/data/accounts";
+import {
+  SEED_CATEGORIES,
+  SEED_PRODUCTS,
+  SEED_CUSTOMERS,
+  SEED_SUPPLIERS,
+  SEED_WALLETS,
+  SEED_USERS,
+  SEED_SETTINGS,
+} from "@/data/mockData";
+import type {
+  Account, Category, Product, Party, Wallet, User, Settings,
+  JournalEntry, SalesInvoice, PurchaseInvoice, Voucher,
+} from "./types";
+
+const NS = "cafe-alramal";
+const K = (k: string) => `${NS}/${k}`;
+
+export const accountsStore   = createStore<Account[]>(K("accounts"), SEED_ACCOUNTS);
+export const categoriesStore = createStore<Category[]>(K("categories"), SEED_CATEGORIES);
+export const productsStore   = createStore<Product[]>(K("products"), SEED_PRODUCTS);
+export const customersStore  = createStore<Party[]>(K("customers"), SEED_CUSTOMERS);
+export const suppliersStore  = createStore<Party[]>(K("suppliers"), SEED_SUPPLIERS);
+export const walletsStore    = createStore<Wallet[]>(K("wallets"), SEED_WALLETS);
+export const usersStore      = createStore<User[]>(K("users"), SEED_USERS);
+export const settingsStore   = createStore<Settings>(K("settings"), SEED_SETTINGS);
+export const journalStore    = createStore<JournalEntry[]>(K("journal"), []);
+export const salesStore      = createStore<SalesInvoice[]>(K("sales"), []);
+export const purchasesStore  = createStore<PurchaseInvoice[]>(K("purchases"), []);
+export const vouchersStore   = createStore<Voucher[]>(K("vouchers"), []);
+export const currentUserStore = createStore<{ userId: string | null }>(K("session"), { userId: null });
+
+/** Ensures dynamic accounts exist for customers/suppliers/wallets. */
+export function syncDynamicAccounts() {
+  const accounts = accountsStore.get();
+  const byId = new Set(accounts.map((a) => a.id));
+  const additions: Account[] = [];
+  for (const c of customersStore.get()) {
+    if (!byId.has(c.accountId)) {
+      additions.push({ id: c.accountId, code: c.accountId, nameAr: c.name, type: "asset", normalBalance: "debit", parentId: "1300" });
+    }
+  }
+  for (const s of suppliersStore.get()) {
+    if (!byId.has(s.accountId)) {
+      additions.push({ id: s.accountId, code: s.accountId, nameAr: s.name, type: "liability", normalBalance: "credit", parentId: "2100" });
+    }
+  }
+  for (const w of walletsStore.get()) {
+    if (!byId.has(w.accountId)) {
+      additions.push({ id: w.accountId, code: w.accountId, nameAr: w.name, type: "asset", normalBalance: "debit", parentId: "1200" });
+    }
+  }
+  if (additions.length > 0) {
+    accountsStore.set([...accounts, ...additions]);
+  }
+}
+
+export function getAccount(id: string): Account | undefined {
+  return accountsStore.get().find((a) => a.id === id);
+}
+
+export function getAllAccounts(): Account[] {
+  return accountsStore.get();
+}
