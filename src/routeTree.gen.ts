@@ -16,6 +16,7 @@ import { Route as AppVouchersRouteImport } from './routes/_app.vouchers'
 import { Route as AppSalesRouteImport } from './routes/_app.sales'
 import { Route as AppPurchasesRouteImport } from './routes/_app.purchases'
 import { Route as AppPartiesRouteImport } from './routes/_app.parties'
+import { Route as AppJournalRouteImport } from './routes/_app.journal'
 import { Route as AppInventoryRouteImport } from './routes/_app.inventory'
 import { Route as AppDashboardRouteImport } from './routes/_app.dashboard'
 
@@ -53,6 +54,11 @@ const AppPartiesRoute = AppPartiesRouteImport.update({
   path: '/parties',
   getParentRoute: () => AppRoute,
 } as any)
+const AppJournalRoute = AppJournalRouteImport.update({
+  id: '/journal',
+  path: '/journal',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppInventoryRoute = AppInventoryRouteImport.update({
   id: '/inventory',
   path: '/inventory',
@@ -69,6 +75,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/dashboard': typeof AppDashboardRoute
   '/inventory': typeof AppInventoryRoute
+  '/journal': typeof AppJournalRoute
   '/parties': typeof AppPartiesRoute
   '/purchases': typeof AppPurchasesRoute
   '/sales': typeof AppSalesRoute
@@ -79,6 +86,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/dashboard': typeof AppDashboardRoute
   '/inventory': typeof AppInventoryRoute
+  '/journal': typeof AppJournalRoute
   '/parties': typeof AppPartiesRoute
   '/purchases': typeof AppPurchasesRoute
   '/sales': typeof AppSalesRoute
@@ -91,6 +99,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/inventory': typeof AppInventoryRoute
+  '/_app/journal': typeof AppJournalRoute
   '/_app/parties': typeof AppPartiesRoute
   '/_app/purchases': typeof AppPurchasesRoute
   '/_app/sales': typeof AppSalesRoute
@@ -103,6 +112,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/dashboard'
     | '/inventory'
+    | '/journal'
     | '/parties'
     | '/purchases'
     | '/sales'
@@ -113,6 +123,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/dashboard'
     | '/inventory'
+    | '/journal'
     | '/parties'
     | '/purchases'
     | '/sales'
@@ -124,6 +135,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/_app/dashboard'
     | '/_app/inventory'
+    | '/_app/journal'
     | '/_app/parties'
     | '/_app/purchases'
     | '/_app/sales'
@@ -187,6 +199,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPartiesRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/journal': {
+      id: '/_app/journal'
+      path: '/journal'
+      fullPath: '/journal'
+      preLoaderRoute: typeof AppJournalRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/inventory': {
       id: '/_app/inventory'
       path: '/inventory'
@@ -207,6 +226,7 @@ declare module '@tanstack/react-router' {
 interface AppRouteChildren {
   AppDashboardRoute: typeof AppDashboardRoute
   AppInventoryRoute: typeof AppInventoryRoute
+  AppJournalRoute: typeof AppJournalRoute
   AppPartiesRoute: typeof AppPartiesRoute
   AppPurchasesRoute: typeof AppPurchasesRoute
   AppSalesRoute: typeof AppSalesRoute
@@ -216,6 +236,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppDashboardRoute: AppDashboardRoute,
   AppInventoryRoute: AppInventoryRoute,
+  AppJournalRoute: AppJournalRoute,
   AppPartiesRoute: AppPartiesRoute,
   AppPurchasesRoute: AppPurchasesRoute,
   AppSalesRoute: AppSalesRoute,
