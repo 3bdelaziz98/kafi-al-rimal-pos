@@ -1,7 +1,7 @@
 import { ddmmFromDate, todayDDMMYYYY, uid } from "./formatters";
 import {
   journalStore, accountsStore, getAccount, syncDynamicAccounts,
-  customersStore, suppliersStore, walletsStore, productsStore, settingsStore,
+  productsStore, settingsStore, salesStore, purchasesStore,
 } from "./appStore";
 import { ACCOUNT_CODES } from "@/data/accounts";
 import type { JournalEntry, JournalLine, JournalSource } from "./types";
@@ -137,26 +137,11 @@ export function getStockQty(productId: string): number {
   const p = productsStore.get().find((x) => x.id === productId);
   if (!p) return 0;
   let qty = p.openingQty;
-  for (const s of (require_sales())) {
-    if (s.includes(productId)) {
-      // never executes - placeholder
-    }
-  }
-  // Compute from sales (out) and purchases (in)
-  return computeStock(productId, p.openingQty);
-}
-
-function require_sales(): string[] { return []; }
-
-import { salesStore, purchasesStore } from "./appStore";
-
-function computeStock(productId: string, opening: number): number {
-  let qty = opening;
   for (const s of salesStore.get()) {
     for (const i of s.items) if (i.productId === productId) qty -= i.qty;
   }
-  for (const p of purchasesStore.get()) {
-    for (const i of p.items) if (i.productId === productId) qty += i.qty;
+  for (const pu of purchasesStore.get()) {
+    for (const i of pu.items) if (i.productId === productId) qty += i.qty;
   }
   return qty;
 }
