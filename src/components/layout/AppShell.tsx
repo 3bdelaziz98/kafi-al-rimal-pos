@@ -1,0 +1,50 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { Menu } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import { Sidebar } from "./Sidebar";
+import { useCurrentUser } from "@/lib/auth";
+import { Toaster } from "@/components/ui/sonner";
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const user = useCurrentUser();
+  const navigate = useNavigate();
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    setReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (ready && !user) navigate({ to: "/login" });
+  }, [ready, user, navigate]);
+
+  if (!ready || !user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background text-muted-foreground">
+        جارٍ التحميل…
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-screen w-full bg-background" dir="rtl">
+      <Sidebar open={open} onClose={() => setOpen(false)} />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-card/95 px-4 backdrop-blur lg:hidden">
+          <button
+            onClick={() => setOpen(true)}
+            className="rounded-md p-2 text-foreground hover:bg-muted"
+            aria-label="فتح القائمة"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+          <div className="text-sm font-semibold">كافي الرمال</div>
+          <div className="w-9" />
+        </header>
+        <main className="flex-1 px-4 py-5 sm:px-6 lg:px-8">{children}</main>
+      </div>
+      <Toaster richColors position="top-center" />
+    </div>
+  );
+}
