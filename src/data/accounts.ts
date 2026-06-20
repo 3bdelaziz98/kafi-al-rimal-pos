@@ -1,0 +1,42 @@
+import type { Account } from "@/lib/types";
+
+export const SEED_ACCOUNTS: Account[] = [
+  { id: "1000", code: "1000", nameAr: "الأصول المتداولة", type: "asset", normalBalance: "debit", parentId: null, isParent: true, system: true },
+  { id: "1100", code: "1100", nameAr: "الصندوق النقدي", type: "asset", normalBalance: "debit", parentId: "1000", isParent: true, system: true },
+  { id: "1110", code: "1110", nameAr: "صندوق المبيعات", type: "asset", normalBalance: "debit", parentId: "1100", system: true },
+  { id: "1200", code: "1200", nameAr: "المحافظ الإلكترونية", type: "asset", normalBalance: "debit", parentId: "1000", isParent: true, system: true },
+  { id: "1210", code: "1210", nameAr: "محفظة - كليك", type: "asset", normalBalance: "debit", parentId: "1200", system: true },
+  { id: "1220", code: "1220", nameAr: "محفظة - إيفو", type: "asset", normalBalance: "debit", parentId: "1200", system: true },
+  { id: "1300", code: "1300", nameAr: "ذمم مدينة - عملاء", type: "asset", normalBalance: "debit", parentId: "1000", isParent: true, system: true },
+  { id: "1400", code: "1400", nameAr: "المخزون", type: "asset", normalBalance: "debit", parentId: "1000", system: true },
+  { id: "2000", code: "2000", nameAr: "الالتزامات", type: "liability", normalBalance: "credit", parentId: null, isParent: true, system: true },
+  { id: "2100", code: "2100", nameAr: "ذمم دائنة - موردين", type: "liability", normalBalance: "credit", parentId: "2000", isParent: true, system: true },
+  { id: "3000", code: "3000", nameAr: "حقوق الملكية", type: "equity", normalBalance: "credit", parentId: null, isParent: true, system: true },
+  { id: "3100", code: "3100", nameAr: "رأس المال", type: "equity", normalBalance: "credit", parentId: "3000", system: true },
+  { id: "3200", code: "3200", nameAr: "مسحوبات المالك", type: "equity", normalBalance: "debit", parentId: "3000", system: true },
+  { id: "3900", code: "3900", nameAr: "أرباح مرحّلة", type: "equity", normalBalance: "credit", parentId: "3000", system: true },
+  { id: "4000", code: "4000", nameAr: "الإيرادات", type: "revenue", normalBalance: "credit", parentId: null, isParent: true, system: true },
+  { id: "4100", code: "4100", nameAr: "إيرادات المبيعات", type: "revenue", normalBalance: "credit", parentId: "4000", system: true },
+  { id: "4200", code: "4200", nameAr: "إيرادات أخرى", type: "revenue", normalBalance: "credit", parentId: "4000", system: true },
+  { id: "5000", code: "5000", nameAr: "تكلفة البضاعة المباعة", type: "expense", normalBalance: "debit", parentId: null, isParent: true, system: true },
+  { id: "6000", code: "6000", nameAr: "المصروفات التشغيلية", type: "expense", normalBalance: "debit", parentId: null, isParent: true, system: true },
+  { id: "6100", code: "6100", nameAr: "مصروفات إيجار", type: "expense", normalBalance: "debit", parentId: "6000", system: true },
+  { id: "6200", code: "6200", nameAr: "مصروفات رواتب", type: "expense", normalBalance: "debit", parentId: "6000", system: true },
+  { id: "6300", code: "6300", nameAr: "مصروفات متنوعة", type: "expense", normalBalance: "debit", parentId: "6000", system: true },
+  { id: "9999", code: "9999", nameAr: "أرصدة افتتاحية", type: "equity", normalBalance: "credit", parentId: "3000", system: true },
+];
+
+export const ACCOUNT_CODES = {
+  SALES_CASH: "1110",
+  INVENTORY: "1400",
+  CUSTOMERS_PARENT: "1300",
+  SUPPLIERS_PARENT: "2100",
+  WALLETS_PARENT: "1200",
+  CAPITAL: "3100",
+  WITHDRAWAL: "3200",
+  RETAINED: "3900",
+  SALES_REV: "4100",
+  COGS: "5000",
+  OPENING: "9999",
+  EXPENSES_PARENT: "6000",
+} as const;
