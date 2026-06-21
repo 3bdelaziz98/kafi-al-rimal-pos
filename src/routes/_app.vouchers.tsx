@@ -258,7 +258,7 @@ function NewVoucherDialog({ onClose }: { onClose: () => void }) {
 
           <div>
             <Label className="text-xs">المبلغ</Label>
-            <Input type="number" value={amount} onChange={(e) => setAmount(Number(e.target.value) || 0)} />
+            <Input type="number" value={amount || ""} onChange={(e) => setAmount(Number(e.target.value) || 0)} placeholder="0.00" />
           </div>
           <div>
             <Label className="text-xs">ملاحظات</Label>

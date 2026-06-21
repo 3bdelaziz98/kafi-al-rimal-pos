@@ -160,3 +160,11 @@
     text-align: right;
   }
 }
+
+@keyframes route-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.route-fade {
+  animation: route-fade-in 150ms ease-out;
+}

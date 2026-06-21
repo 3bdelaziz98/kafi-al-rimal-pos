@@ -31,6 +31,15 @@ export const purchasesStore  = createStore<PurchaseInvoice[]>(K("purchases"), []
 export const vouchersStore   = createStore<Voucher[]>(K("vouchers"), []);
 export const currentUserStore = createStore<{ userId: string | null }>(K("session"), { userId: null });
 
+// Migration: ensure all seeded products exist (re-adds any that were removed
+// or never persisted from prior versions, e.g. عصير برتقال).
+(() => {
+  const existing = productsStore.get();
+  const ids = new Set(existing.map((p) => p.id));
+  const missing = SEED_PRODUCTS.filter((p) => !ids.has(p.id));
+  if (missing.length > 0) productsStore.set([...existing, ...missing]);
+})();
+
 /** Ensures dynamic accounts exist for customers/suppliers/wallets. */
 export function syncDynamicAccounts() {
   const accounts = accountsStore.get();

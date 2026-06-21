@@ -88,7 +88,7 @@ function OpeningBalancesPage() {
       <fieldset disabled={locked} className={locked ? "opacity-60 pointer-events-none" : ""}>
         <Card className="mb-4">
           <h3 className="mb-3 text-base font-semibold">رأس المال</h3>
-          <Input type="number" value={capital} onChange={(e) => setCapital(Number(e.target.value) || 0)} placeholder="₪" />
+          <Input type="number" value={capital || ""} onChange={(e) => setCapital(Number(e.target.value) || 0)} placeholder="0.00" />
         </Card>
 
         <PickerSection
@@ -139,8 +139,8 @@ function OpeningBalancesPage() {
             return (
               <div key={r.id} className="flex items-center gap-2 border-b border-border/40 py-2">
                 <div className="flex-1 text-sm">{p.name}</div>
-                <Input type="number" value={r.qty} onChange={(e) => setInventoryRows((prev) => prev.map((x) => x.id === r.id ? { ...x, qty: Number(e.target.value) || 0 } : x))} placeholder="كمية" className="w-24" />
-                <Input type="number" value={r.cost} onChange={(e) => setInventoryRows((prev) => prev.map((x) => x.id === r.id ? { ...x, cost: Number(e.target.value) || 0 } : x))} placeholder="تكلفة" className="w-24" />
+                <Input type="number" value={r.qty || ""} onChange={(e) => setInventoryRows((prev) => prev.map((x) => x.id === r.id ? { ...x, qty: Number(e.target.value) || 0 } : x))} placeholder="0" className="w-24" />
+                <Input type="number" value={r.cost || ""} onChange={(e) => setInventoryRows((prev) => prev.map((x) => x.id === r.id ? { ...x, cost: Number(e.target.value) || 0 } : x))} placeholder="0.00" className="w-24" />
                 <button onClick={() => setInventoryRows((p) => p.filter((x) => x.id !== r.id))} className="text-cafe-danger"><X className="h-4 w-4" /></button>
               </div>
             );
@@ -166,7 +166,7 @@ function Row({ label, amount, onChange }: { label: string; amount: number; onCha
   return (
     <div className="flex items-center gap-2 border-b border-border/40 py-2">
       <div className="flex-1 text-sm">{label}</div>
-      <Input type="number" value={amount} onChange={(e) => onChange(Number(e.target.value) || 0)} className="w-32" />
+      <Input type="number" value={amount || ""} onChange={(e) => onChange(Number(e.target.value) || 0)} className="w-32" placeholder="0.00" />
     </div>
   );
 }

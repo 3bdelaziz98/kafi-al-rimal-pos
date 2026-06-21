@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Menu } from "lucide-react";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { Sidebar } from "./Sidebar";
 import { useCurrentUser } from "@/lib/auth";
 import { Toaster } from "@/components/ui/sonner";
@@ -10,6 +10,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const user = useCurrentUser();
   const navigate = useNavigate();
   const [ready, setReady] = useState(false);
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   useEffect(() => {
     setReady(true);
@@ -42,7 +43,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="text-sm font-semibold">كافي الرمال</div>
           <div className="w-9" />
         </header>
-        <main className="flex-1 px-4 py-5 sm:px-6 lg:px-8">{children}</main>
+        <main key={pathname} className="route-fade flex-1 px-4 py-5 sm:px-6 lg:px-8">{children}</main>
       </div>
       <Toaster richColors position="top-center" />
     </div>

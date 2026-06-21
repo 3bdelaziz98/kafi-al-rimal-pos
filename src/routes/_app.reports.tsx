@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useStore } from "@/lib/storage";
-import { accountsStore, customersStore, suppliersStore, walletsStore, journalStore } from "@/lib/appStore";
+import { accountsStore, customersStore, suppliersStore, walletsStore, journalStore, productsStore } from "@/lib/appStore";
 import { Card, PageHeader, Empty } from "@/components/common/PageHeader";
 import { trialBalance, balanceSheet, incomeStatement, inventoryReport } from "@/lib/reportService";
 import { getAccountStatement, getBalance } from "@/lib/journalEngine";
@@ -202,6 +202,8 @@ function WalletReport() {
 }
 
 function InventoryReport() {
+  useStore(productsStore);
+  useStore(journalStore);
   const r = inventoryReport();
   return (
     <Card>

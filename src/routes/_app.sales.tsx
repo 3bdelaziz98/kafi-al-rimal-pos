@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { Plus, Pencil, Trash2, Search, X, Minus, ShoppingCart, Settings as Cog } from "lucide-react";
+import { Plus, Pencil, Trash2, Search, Minus, ShoppingCart, Settings as Cog } from "lucide-react";
 import { toast } from "sonner";
 import { useStore } from "@/lib/storage";
 import {
@@ -24,9 +24,12 @@ export const Route = createFileRoute("/_app/sales")({
 function SalesPage() {
   const sales = useStore(salesStore);
   const customers = useStore(customersStore);
+  const products = useStore(productsStore);
   const user = useCurrentUser();
   const [search, setSearch] = useState("");
   const [openNew, setOpenNew] = useState(false);
+  const [detail, setDetail] = useState<SalesInvoice | null>(null);
+  const [editFrom, setEditFrom] = useState<SalesInvoice | null>(null);
   const canAdd = can(user?.role, "sales.add");
   const canDel = can(user?.role, "sales.editDelete");
 
@@ -44,6 +47,15 @@ function SalesPage() {
     deleteEntry(s.journalEntryId);
     salesStore.set((p) => p.filter((x) => x.id !== s.id));
     toast.success("تم حذف الفاتورة");
+    setDetail(null);
+  };
+
+  const handleEdit = (s: SalesInvoice) => {
+    // delete original then reopen form prefilled
+    deleteEntry(s.journalEntryId);
+    salesStore.set((p) => p.filter((x) => x.id !== s.id));
+    setDetail(null);
+    setEditFrom(s);
   };
 
   return (
@@ -84,7 +96,7 @@ function SalesPage() {
                   const payLabel = s.paymentType === "cash" ? "نقدي" : s.paymentType === "credit" ? "آجل" : "مختلط";
                   const payColor = s.paymentType === "cash" ? "bg-cafe-success/15 text-cafe-success" : s.paymentType === "credit" ? "bg-cafe-danger/10 text-cafe-danger" : "bg-cafe-gold/20 text-cafe-ink";
                   return (
-                    <tr key={s.id} className="border-b border-border/60">
+                    <tr key={s.id} onClick={() => setDetail(s)} className="cursor-pointer border-b border-border/60 hover:bg-muted/40">
                       <td className="px-2 py-2 font-mono">{s.reference}</td>
                       <td className="px-2 py-2">{s.date}</td>
                       <td className="px-2 py-2">{party}</td>
@@ -92,7 +104,7 @@ function SalesPage() {
                       <td className="px-2 py-2"><span className={`rounded-md px-2 py-0.5 text-xs ${payColor}`}>{payLabel}</span></td>
                       {canDel && (
                         <td className="px-2 py-2 text-end">
-                          <button onClick={() => handleDelete(s)} className="rounded-md p-1.5 text-cafe-danger hover:bg-cafe-danger/10">
+                          <button onClick={(e) => { e.stopPropagation(); handleDelete(s); }} className="rounded-md p-1.5 text-cafe-danger hover:bg-cafe-danger/10">
                             <Trash2 className="h-4 w-4" />
                           </button>
                         </td>
@@ -107,24 +119,110 @@ function SalesPage() {
       </Card>
 
       {openNew && <NewSaleDialog onClose={() => setOpenNew(false)} />}
+      {editFrom && <NewSaleDialog prefill={editFrom} onClose={() => setEditFrom(null)} />}
+      {detail && (
+        <SaleDetailDialog
+          invoice={detail}
+          products={products}
+          customers={customers}
+          canEdit={canDel}
+          onClose={() => setDetail(null)}
+          onEdit={() => handleEdit(detail)}
+          onDelete={() => handleDelete(detail)}
+        />
+      )}
     </div>
   );
 }
 
-function NewSaleDialog({ onClose }: { onClose: () => void }) {
+function SaleDetailDialog({
+  invoice, products, customers, canEdit, onClose, onEdit, onDelete,
+}: {
+  invoice: SalesInvoice;
+  products: ReturnType<typeof productsStore.get>;
+  customers: ReturnType<typeof customersStore.get>;
+  canEdit: boolean;
+  onClose: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  const party = invoice.customerId ? customers.find((c) => c.id === invoice.customerId)?.name : "نقدي";
+  const payLabel = invoice.paymentType === "cash" ? "نقدي" : invoice.paymentType === "credit" ? "آجل" : "مختلط";
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent dir="rtl" className="max-w-lg max-h-[92vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2"><span className="font-mono text-sm">{invoice.reference}</span></DialogTitle>
+          <DialogDescription>{invoice.date} — {party}</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4">
+          <div className="overflow-x-auto rounded-xl border border-border">
+            <table className="w-full text-xs">
+              <thead className="bg-muted/40 text-muted-foreground"><tr>
+                <th className="px-2 py-2 text-start">المنتج</th>
+                <th className="px-2 py-2 text-end">الكمية</th>
+                <th className="px-2 py-2 text-end">سعر الوحدة</th>
+                <th className="px-2 py-2 text-end">الإجمالي</th>
+              </tr></thead>
+              <tbody>
+                {invoice.items.map((it, i) => (
+                  <tr key={i} className="border-t border-border/60">
+                    <td className="px-2 py-2">{products.find((p) => p.id === it.productId)?.name || it.productId}</td>
+                    <td className="px-2 py-2 text-end">{it.qty}</td>
+                    <td className="px-2 py-2 text-end">{formatCurrency(it.price)}</td>
+                    <td className="px-2 py-2 text-end font-semibold">{formatCurrency(it.qty * it.price)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="space-y-1 rounded-xl border border-border p-3 text-sm">
+            <div className="flex justify-between"><span className="text-muted-foreground">المجموع الفرعي</span><span>{formatCurrency(invoice.subtotal)}</span></div>
+            {invoice.discount > 0 && (
+              <div className="flex justify-between"><span className="text-muted-foreground">الخصم</span><span>{formatCurrency(invoice.discount)}</span></div>
+            )}
+            <div className="flex justify-between border-t border-border pt-1 text-base font-bold"><span>الإجمالي</span><span className="text-cafe-gold">{formatCurrency(invoice.total)}</span></div>
+          </div>
+
+          <div className="space-y-1 rounded-xl border border-border p-3 text-sm">
+            <div className="flex justify-between"><span className="text-muted-foreground">طريقة الدفع</span><span>{payLabel}</span></div>
+            {invoice.paymentType === "mixed" && (
+              <div className="flex justify-between text-xs text-muted-foreground"><span>نقد {formatCurrency(invoice.cashAmount)}</span><span>آجل {formatCurrency(invoice.creditAmount)}</span></div>
+            )}
+            {invoice.tableNo != null && (
+              <div className="flex justify-between"><span className="text-muted-foreground">رقم الطاولة</span><span>{invoice.tableNo}</span></div>
+            )}
+          </div>
+        </div>
+        <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
+          <Button variant="outline" onClick={onClose}>إغلاق</Button>
+          {canEdit && (
+            <>
+              <Button variant="outline" onClick={onEdit}><Pencil className="ms-1 h-4 w-4" /> تعديل</Button>
+              <Button onClick={onDelete} className="bg-cafe-danger text-white hover:bg-cafe-danger/90"><Trash2 className="ms-1 h-4 w-4" /> حذف</Button>
+            </>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function NewSaleDialog({ onClose, prefill }: { onClose: () => void; prefill?: SalesInvoice }) {
   const products = useStore(productsStore);
   const categories = useStore(categoriesStore);
   const customers = useStore(customersStore);
   const wallets = useStore(walletsStore);
 
   const [activeCat, setActiveCat] = useState<string>("all");
-  const [cart, setCart] = useState<InvoiceItem[]>([]);
-  const [discount, setDiscount] = useState(0);
-  const [paymentType, setPaymentType] = useState<PaymentType>("cash");
-  const [cashAmount, setCashAmount] = useState(0);
-  const [customerId, setCustomerId] = useState<string>("");
-  const [walletId, setWalletId] = useState(wallets[0]?.id || "");
-  const [tableNo, setTableNo] = useState<string>("");
+  const [cart, setCart] = useState<InvoiceItem[]>(prefill?.items ?? []);
+  const [discount, setDiscount] = useState(prefill?.discount ?? 0);
+  const [paymentType, setPaymentType] = useState<PaymentType>(prefill?.paymentType ?? "cash");
+  const [cashAmount, setCashAmount] = useState(prefill?.cashAmount ?? 0);
+  const [customerId, setCustomerId] = useState<string>(prefill?.customerId ?? "");
+  const [walletId, setWalletId] = useState(prefill?.walletId || wallets[0]?.id || "");
+  const [tableNo, setTableNo] = useState<string>(prefill?.tableNo != null ? String(prefill.tableNo) : "");
   const [catManageOpen, setCatManageOpen] = useState(false);
 
   const today = todayDDMMYYYY();
@@ -255,9 +353,11 @@ function NewSaleDialog({ onClose }: { onClose: () => void }) {
           </div>
 
           {/* Cart */}
-          {cart.length > 0 && (
-            <div className="rounded-xl border border-border bg-card p-3">
-              <h4 className="mb-2 flex items-center gap-2 text-sm font-semibold"><ShoppingCart className="h-4 w-4" /> السلة</h4>
+          <div className="rounded-xl border-2 border-cafe-gold/30 bg-card p-3">
+            <h4 className="mb-2 flex items-center gap-2 border-b border-border pb-2 text-sm font-semibold"><ShoppingCart className="h-4 w-4 text-cafe-gold" /> السلة</h4>
+            {cart.length === 0 ? (
+              <p className="py-3 text-center text-xs text-muted-foreground">لا توجد أصناف في السلة</p>
+            ) : (
               <div className="space-y-2">
                 {cart.map((i) => {
                   const p = products.find((x) => x.id === i.productId)!;
@@ -269,21 +369,22 @@ function NewSaleDialog({ onClose }: { onClose: () => void }) {
                         <span className="w-7 text-center text-xs font-semibold">{i.qty}</span>
                         <button onClick={() => updateQty(i.productId, 1)} className="px-1.5 py-1 hover:bg-muted"><Plus className="h-3 w-3" /></button>
                       </div>
-                      <Input type="number" value={i.price} onChange={(e) => setPrice(i.productId, Number(e.target.value))} className="w-20 text-xs" />
+                      <Input type="number" value={i.price || ""} onChange={(e) => setPrice(i.productId, Number(e.target.value) || 0)} className="w-20 text-end text-xs" placeholder="0.00" />
+                      <div className="w-20 text-end text-xs font-semibold text-cafe-gold">{formatCurrency(i.qty * i.price)}</div>
                       <button onClick={() => remove(i.productId)} className="text-cafe-danger"><Trash2 className="h-4 w-4" /></button>
                     </div>
                   );
                 })}
               </div>
-              <div className="mt-3 space-y-1 border-t border-border pt-2 text-sm">
-                <div className="flex justify-between"><span className="text-muted-foreground">المجموع</span><span>{formatCurrency(subtotal)}</span></div>
-                <div className="flex items-center justify-between"><span className="text-muted-foreground">خصم</span>
-                  <Input type="number" value={discount} onChange={(e) => setDiscount(Number(e.target.value) || 0)} className="w-24" />
-                </div>
-                <div className="flex justify-between border-t border-border pt-1 text-base font-bold"><span>الإجمالي</span><span className="text-cafe-gold">{formatCurrency(total)}</span></div>
+            )}
+            <div className="mt-3 space-y-1 border-t border-border pt-2 text-sm">
+              <div className="flex justify-between"><span className="text-muted-foreground">المجموع الفرعي</span><span>{formatCurrency(subtotal)}</span></div>
+              <div className="flex items-center justify-between"><span className="text-muted-foreground">خصم</span>
+                <Input type="number" value={discount || ""} onChange={(e) => setDiscount(Number(e.target.value) || 0)} className="w-24" placeholder="0.00" />
               </div>
+              <div className="flex justify-between border-t border-border pt-1 text-lg font-bold"><span>الإجمالي</span><span className="text-cafe-gold">{formatCurrency(total)}</span></div>
             </div>
-          )}
+          </div>
 
           {/* Payment */}
           <div className="space-y-3 rounded-xl border border-border bg-card p-3">
@@ -316,7 +417,7 @@ function NewSaleDialog({ onClose }: { onClose: () => void }) {
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <Label className="text-xs">نقد</Label>
-                  <Input type="number" value={cashAmount} onChange={(e) => setCashAmount(Number(e.target.value) || 0)} />
+                  <Input type="number" value={cashAmount || ""} onChange={(e) => setCashAmount(Number(e.target.value) || 0)} placeholder="0.00" />
                 </div>
                 <div>
                   <Label className="text-xs">آجل (تلقائي)</Label>
@@ -333,7 +434,7 @@ function NewSaleDialog({ onClose }: { onClose: () => void }) {
 
         <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
           <Button variant="outline" onClick={onClose}>إلغاء</Button>
-          <Button onClick={onConfirm} className="bg-cafe-gold text-cafe-ink hover:bg-cafe-gold-light">
+          <Button onClick={onConfirm} disabled={cart.length === 0} className="bg-cafe-gold text-cafe-ink hover:bg-cafe-gold-light disabled:opacity-50">
             تأكيد البيع — {formatCurrency(total)}
           </Button>
         </DialogFooter>

@@ -199,8 +199,8 @@ function ManualEntryDialog({ onClose }: { onClose: () => void }) {
                     <option value="">— اختر —</option>
                     {accounts.filter((a) => !a.isParent).map((a) => <option key={a.id} value={a.id}>{a.code} - {a.nameAr}</option>)}
                   </select>
-                  <Input type="number" value={l.debit} onChange={(e) => update(idx, { debit: Number(e.target.value) || 0, credit: 0 })} className="col-span-3 text-xs" placeholder="مدين" />
-                  <Input type="number" value={l.credit} onChange={(e) => update(idx, { credit: Number(e.target.value) || 0, debit: 0 })} className="col-span-3 text-xs" placeholder="دائن" />
+                  <Input type="number" value={l.debit || ""} onChange={(e) => update(idx, { debit: Number(e.target.value) || 0, credit: 0 })} className="col-span-3 text-xs" placeholder="0.00" />
+                  <Input type="number" value={l.credit || ""} onChange={(e) => update(idx, { credit: Number(e.target.value) || 0, debit: 0 })} className="col-span-3 text-xs" placeholder="0.00" />
                   <button onClick={() => setLines((p) => p.filter((_, i) => i !== idx))} className="col-span-1 text-cafe-danger"><Trash2 className="h-3.5 w-3.5" /></button>
                 </div>
               ))}

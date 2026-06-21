@@ -13,6 +13,7 @@ import { uid, formatCurrency } from "@/lib/formatters";
 import { useCurrentUser } from "@/lib/auth";
 import { getBalance } from "@/lib/journalEngine";
 import type { Role, User, Wallet } from "@/lib/types";
+import { ROLE_AR } from "@/lib/permissions";
 
 export const Route = createFileRoute("/_app/settings")({
   component: SettingsPage,
@@ -89,7 +90,7 @@ function UsersCard() {
             <tr key={u.id} className="border-b border-border/60">
               <td className="px-2 py-2">{u.name}</td>
               <td className="px-2 py-2 font-mono text-xs">{u.email}</td>
-              <td className="px-2 py-2"><span className="rounded-md bg-muted px-2 py-0.5 text-xs">{u.role}</span></td>
+              <td className="px-2 py-2"><span className="rounded-md bg-muted px-2 py-0.5 text-xs">{ROLE_AR[u.role]}</span></td>
               <td className="px-2 py-2 text-end">
                 <button onClick={() => setEdit(u)} className="rounded-md p-1.5 text-cafe-navy hover:bg-cafe-navy/10"><Pencil className="h-4 w-4" /></button>
                 <button onClick={() => handleDelete(u)} className="rounded-md p-1.5 text-cafe-danger hover:bg-cafe-danger/10"><Trash2 className="h-4 w-4" /></button>
@@ -131,10 +132,10 @@ function UserDialog({ user, onClose }: { user?: User; onClose: () => void }) {
           <div><Label className="text-xs">{user ? "كلمة مرور جديدة (اختياري)" : "كلمة المرور"}</Label><Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} dir="ltr" /></div>
           <div><Label className="text-xs">الدور</Label>
             <select value={role} onChange={(e) => setRole(e.target.value as Role)} className="mt-1 w-full rounded-md border border-input bg-background p-2 text-sm">
-              <option value="Admin">Admin</option>
-              <option value="Accountant">Accountant</option>
-              <option value="Cashier">Cashier</option>
-              <option value="Viewer">Viewer</option>
+              <option value="Admin">مدير</option>
+              <option value="Accountant">محاسب</option>
+              <option value="Cashier">كاشير</option>
+              <option value="Viewer">مشاهد</option>
             </select>
           </div>
         </div>
@@ -156,7 +157,16 @@ function WalletsCard() {
   const handleAdd = () => {
     if (!name.trim()) return;
     const id = uid("w-");
-    walletsStore.set((p) => [...p, { id, name: name.trim(), accountId: `1200-${id}`, openingBalance: 0 }]);
+    // sequential code under 1200 (e.g. 1200-w1, 1200-w2…)
+    const used = new Set(
+      walletsStore.get()
+        .map((w) => w.accountId)
+        .filter((a) => /^1200-w\d+$/.test(a)),
+    );
+    let n = 1;
+    while (used.has(`1200-w${n}`)) n++;
+    const accountId = `1200-w${n}`;
+    walletsStore.set((p) => [...p, { id, name: name.trim(), accountId, openingBalance: 0 }]);
     syncDynamicAccounts();
     setName("");
     toast.success("تمت الإضافة");
