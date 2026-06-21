@@ -10,7 +10,9 @@ export function useCurrentUser(): User | null {
 }
 
 export function login(email: string, password: string): User | null {
-  const u = usersStore.get().find((x) => x.email.toLowerCase() === email.toLowerCase() && x.password === password);
+  const u = usersStore
+    .get()
+    .find((x) => x.email.toLowerCase() === email.toLowerCase() && x.password === password);
   if (!u) return null;
   currentUserStore.set({ userId: u.id });
   return u;

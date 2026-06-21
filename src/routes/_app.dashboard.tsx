@@ -1,15 +1,26 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useStore } from "@/lib/storage";
 import {
-  walletsStore, journalStore, productsStore, settingsStore,
-  customersStore, suppliersStore,
+  walletsStore,
+  journalStore,
+  productsStore,
+  settingsStore,
+  customersStore,
+  suppliersStore,
 } from "@/lib/appStore";
 import { getBalance, getStockQty } from "@/lib/journalEngine";
 import { incomeStatement } from "@/lib/reportService";
 import { ACCOUNT_CODES } from "@/data/accounts";
 import { formatCurrency, todayDDMMYYYY } from "@/lib/formatters";
 import { PageHeader, Card } from "@/components/common/PageHeader";
-import { TrendingUp, Wallet, Boxes, ArrowDownLeft, ArrowUpRight, AlertTriangle } from "lucide-react";
+import {
+  TrendingUp,
+  Wallet,
+  Boxes,
+  ArrowDownLeft,
+  ArrowUpRight,
+  AlertTriangle,
+} from "lucide-react";
 
 export const Route = createFileRoute("/_app/dashboard")({
   component: Dashboard,
@@ -20,12 +31,20 @@ function Dashboard() {
   const entries = useStore(journalStore);
   const products = useStore(productsStore);
   const settings = useStore(settingsStore);
-  useStore(customersStore); useStore(suppliersStore);
+  useStore(customersStore);
+  useStore(suppliersStore);
 
   const today = todayDDMMYYYY();
   const todaySales = entries
     .filter((e) => e.source === "sale" && e.date === today)
-    .reduce((s, e) => s + e.lines.filter((l) => l.accountId === ACCOUNT_CODES.SALES_REV).reduce((x, l) => x + l.credit, 0), 0);
+    .reduce(
+      (s, e) =>
+        s +
+        e.lines
+          .filter((l) => l.accountId === ACCOUNT_CODES.SALES_REV)
+          .reduce((x, l) => x + l.credit, 0),
+      0,
+    );
 
   const walletsTotal = wallets.reduce((s, w) => s + getBalance(w.accountId), 0);
   const inventoryValue = getBalance(ACCOUNT_CODES.INVENTORY);
@@ -49,12 +68,40 @@ function Dashboard() {
       <PageHeader title="لوحة التحكم" subtitle={`اليوم: ${today}`} />
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
-        <StatCard icon={<TrendingUp className="h-5 w-5" />} label="مبيعات اليوم" value={formatCurrency(todaySales)} accent="gold" />
-        <StatCard icon={<Wallet className="h-5 w-5" />} label="رصيد الصناديق" value={formatCurrency(walletsTotal)} accent="navy" />
-        <StatCard icon={<Boxes className="h-5 w-5" />} label="قيمة المخزون" value={formatCurrency(inventoryValue)} />
-        <StatCard icon={<ArrowDownLeft className="h-5 w-5" />} label="ذمم مدينة" value={formatCurrency(receivables)} />
-        <StatCard icon={<ArrowUpRight className="h-5 w-5" />} label="ذمم دائنة" value={formatCurrency(payables)} accent="danger" />
-        <StatCard icon={<TrendingUp className="h-5 w-5" />} label="صافي الربح / الخسارة" value={formatCurrency(inc.net)} accent={inc.net >= 0 ? "success" : "danger"} />
+        <StatCard
+          icon={<TrendingUp className="h-5 w-5" />}
+          label="مبيعات اليوم"
+          value={formatCurrency(todaySales)}
+          accent="gold"
+        />
+        <StatCard
+          icon={<Wallet className="h-5 w-5" />}
+          label="رصيد الصناديق"
+          value={formatCurrency(walletsTotal)}
+          accent="navy"
+        />
+        <StatCard
+          icon={<Boxes className="h-5 w-5" />}
+          label="قيمة المخزون"
+          value={formatCurrency(inventoryValue)}
+        />
+        <StatCard
+          icon={<ArrowDownLeft className="h-5 w-5" />}
+          label="ذمم مدينة"
+          value={formatCurrency(receivables)}
+        />
+        <StatCard
+          icon={<ArrowUpRight className="h-5 w-5" />}
+          label="ذمم دائنة"
+          value={formatCurrency(payables)}
+          accent="danger"
+        />
+        <StatCard
+          icon={<TrendingUp className="h-5 w-5" />}
+          label="صافي الربح / الخسارة"
+          value={formatCurrency(inc.net)}
+          accent={inc.net >= 0 ? "success" : "danger"}
+        />
       </div>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
@@ -62,9 +109,14 @@ function Dashboard() {
           <h3 className="mb-3 text-base font-semibold">المحافظ والصناديق</h3>
           <ul className="space-y-2 text-sm">
             {wallets.map((w) => (
-              <li key={w.id} className="flex items-center justify-between rounded-lg bg-muted/40 px-3 py-2">
+              <li
+                key={w.id}
+                className="flex items-center justify-between rounded-lg bg-muted/40 px-3 py-2"
+              >
                 <span>{w.name}</span>
-                <span className="font-semibold text-cafe-gold">{formatCurrency(getBalance(w.accountId))}</span>
+                <span className="font-semibold text-cafe-gold">
+                  {formatCurrency(getBalance(w.accountId))}
+                </span>
               </li>
             ))}
           </ul>
@@ -73,8 +125,16 @@ function Dashboard() {
         <Card>
           <h3 className="mb-3 text-base font-semibold">ملخص الفترة</h3>
           <div className="space-y-2 text-sm">
-            <Row label="إجمالي الإيرادات" value={formatCurrency(inc.totalRev)} color="text-cafe-success" />
-            <Row label="إجمالي المصروفات" value={formatCurrency(inc.totalExp)} color="text-cafe-danger" />
+            <Row
+              label="إجمالي الإيرادات"
+              value={formatCurrency(inc.totalRev)}
+              color="text-cafe-success"
+            />
+            <Row
+              label="إجمالي المصروفات"
+              value={formatCurrency(inc.totalExp)}
+              color="text-cafe-danger"
+            />
             <Row label="عدد القيود" value={String(entries.length)} />
           </div>
         </Card>
@@ -84,7 +144,9 @@ function Dashboard() {
         <Link to="/inventory" className="mt-6 block">
           <div className="flex items-center gap-3 rounded-2xl border border-cafe-danger/30 bg-cafe-danger/5 p-4 text-sm">
             <AlertTriangle className="h-5 w-5 text-cafe-danger" />
-            <span className="font-medium text-cafe-danger">{lowStock.length} منتجات تحتاج تعبئة</span>
+            <span className="font-medium text-cafe-danger">
+              {lowStock.length} منتجات تحتاج تعبئة
+            </span>
             <span className="text-muted-foreground">— اضغط للمراجعة</span>
           </div>
         </Link>
@@ -112,7 +174,11 @@ function Dashboard() {
                   return (
                     <tr key={e.id} className="border-b border-border/60">
                       <td className="py-2 px-2">{e.date}</td>
-                      <td className="py-2 px-2"><span className={`rounded-md px-2 py-0.5 text-xs ${t.color}`}>{t.label}</span></td>
+                      <td className="py-2 px-2">
+                        <span className={`rounded-md px-2 py-0.5 text-xs ${t.color}`}>
+                          {t.label}
+                        </span>
+                      </td>
                       <td className="py-2 px-2 text-muted-foreground">{e.description}</td>
                       <td className="py-2 px-2 text-end font-semibold">{formatCurrency(total)}</td>
                     </tr>
@@ -136,9 +202,22 @@ function Row({ label, value, color }: { label: string; value: string; color?: st
   );
 }
 
-function StatCard({ icon, label, value, accent }: { icon: React.ReactNode; label: string; value: string; accent?: "gold"|"navy"|"success"|"danger" }) {
+function StatCard({
+  icon,
+  label,
+  value,
+  accent,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+  accent?: "gold" | "navy" | "success" | "danger";
+}) {
   const accentClass: Record<string, string> = {
-    gold: "text-cafe-gold", navy: "text-cafe-navy", success: "text-cafe-success", danger: "text-cafe-danger",
+    gold: "text-cafe-gold",
+    navy: "text-cafe-navy",
+    success: "text-cafe-success",
+    danger: "text-cafe-danger",
   };
   return (
     <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">

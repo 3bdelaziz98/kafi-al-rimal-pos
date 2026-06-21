@@ -24,7 +24,11 @@ export function createStore<T>(key: string, initial: T): Store<T> {
   const listeners = new Set<Listener>();
   const save = () => {
     if (typeof window !== "undefined") {
-      try { localStorage.setItem(key, JSON.stringify(state)); } catch { /* ignore */ }
+      try {
+        localStorage.setItem(key, JSON.stringify(state));
+      } catch {
+        /* ignore */
+      }
     }
   };
   const store: Store<T> = {
@@ -41,7 +45,9 @@ export function createStore<T>(key: string, initial: T): Store<T> {
         state = load();
         hydrated = true;
       }
-      return () => { listeners.delete(l); };
+      return () => {
+        listeners.delete(l);
+      };
     },
   };
   return store;

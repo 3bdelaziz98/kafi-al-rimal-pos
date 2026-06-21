@@ -32,13 +32,19 @@ function LoginPage() {
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const u = login(email, password);
-    if (!u) { toast.error("بيانات الدخول غير صحيحة"); return; }
+    if (!u) {
+      toast.error("بيانات الدخول غير صحيحة");
+      return;
+    }
     toast.success(`مرحباً، ${u.name}`);
     navigate({ to: "/dashboard" });
   };
 
   return (
-    <div dir="rtl" className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
+    <div
+      dir="rtl"
+      className="flex min-h-screen items-center justify-center bg-background px-4 py-10"
+    >
       <div className="w-full max-w-md">
         <div className="rounded-2xl border border-border bg-card p-7 shadow-lg">
           <div className="mb-6 flex flex-col items-center text-center">
@@ -52,13 +58,32 @@ function LoginPage() {
           <form onSubmit={onSubmit} className="space-y-4">
             <div>
               <Label htmlFor="email">البريد الإلكتروني</Label>
-              <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required dir="ltr" className="mt-1" />
+              <Input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                dir="ltr"
+                className="mt-1"
+              />
             </div>
             <div>
               <Label htmlFor="password">كلمة المرور</Label>
-              <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required dir="ltr" className="mt-1" />
+              <Input
+                id="password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                dir="ltr"
+                className="mt-1"
+              />
             </div>
-            <Button type="submit" className="w-full bg-cafe-gold text-cafe-ink hover:bg-cafe-gold-light">
+            <Button
+              type="submit"
+              className="w-full bg-cafe-gold text-cafe-ink hover:bg-cafe-gold-light"
+            >
               تسجيل الدخول
             </Button>
           </form>
@@ -70,10 +95,15 @@ function LoginPage() {
                 <button
                   key={a.email}
                   type="button"
-                  onClick={() => { setEmail(a.email); setPassword(a.pw); }}
+                  onClick={() => {
+                    setEmail(a.email);
+                    setPassword(a.pw);
+                  }}
                   className="flex w-full items-center justify-between rounded-md bg-card px-2.5 py-1.5 text-start hover:bg-accent"
                 >
-                  <span dir="ltr" className="font-mono text-[11px] text-foreground">{a.email}</span>
+                  <span dir="ltr" className="font-mono text-[11px] text-foreground">
+                    {a.email}
+                  </span>
                   <span className="text-cafe-gold">{a.role}</span>
                 </button>
               ))}

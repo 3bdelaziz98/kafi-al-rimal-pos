@@ -78,7 +78,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "كافي الرمال — نظام نقاط البيع والمحاسبة" },
-      { name: "description", content: "نظام متكامل لإدارة المبيعات والمشتريات والمحاسبة لكافي الرمال." },
+      {
+        name: "description",
+        content: "نظام متكامل لإدارة المبيعات والمشتريات والمحاسبة لكافي الرمال.",
+      },
       { name: "author", content: "Lovable" },
       { property: "og:title", content: "كافي الرمال" },
       { property: "og:description", content: "نظام نقاط البيع والمحاسبة" },

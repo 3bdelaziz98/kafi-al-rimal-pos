@@ -1,7 +1,19 @@
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
 import {
-  LayoutDashboard, ShoppingCart, Package, Receipt, Users, Boxes,
-  BookOpen, BarChart3, Wallet, ListTree, Settings as SettingsIcon, LogOut, X, Coffee,
+  LayoutDashboard,
+  ShoppingCart,
+  Package,
+  Receipt,
+  Users,
+  Boxes,
+  BookOpen,
+  BarChart3,
+  Wallet,
+  ListTree,
+  Settings as SettingsIcon,
+  LogOut,
+  X,
+  Coffee,
 } from "lucide-react";
 import { useCurrentUser, logout } from "@/lib/auth";
 import { useStore } from "@/lib/storage";
@@ -41,9 +53,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
 
   return (
     <>
-      {open && (
-        <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={onClose} />
-      )}
+      {open && <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={onClose} />}
       <aside
         className={cn(
           "fixed inset-y-0 right-0 z-50 flex w-[270px] flex-col bg-sidebar text-sidebar-foreground transition-transform duration-200 lg:relative lg:translate-x-0",
@@ -62,7 +72,11 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
               </div>
             </div>
           </div>
-          <button className="lg:hidden text-white/70 hover:text-white" onClick={onClose} aria-label="إغلاق">
+          <button
+            className="lg:hidden text-white/70 hover:text-white"
+            onClick={onClose}
+            aria-label="إغلاق"
+          >
             <X className="h-5 w-5" />
           </button>
         </div>

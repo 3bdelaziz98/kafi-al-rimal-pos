@@ -31,7 +31,10 @@ export interface JournalEntry {
   createdAt: number;
 }
 
-export interface Category { id: string; name: string; }
+export interface Category {
+  id: string;
+  name: string;
+}
 
 export interface Product {
   id: string;
@@ -72,7 +75,7 @@ export interface InvoiceItem {
   productId: string;
   qty: number;
   price: number; // unit price at sale
-  cost: number;  // unit cost captured at sale
+  cost: number; // unit cost captured at sale
 }
 
 export type PaymentType = "cash" | "credit" | "mixed";

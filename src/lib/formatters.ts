@@ -36,7 +36,9 @@ export function fromISODate(iso: string): string {
   return `${d}/${m}/${y}`;
 }
 
-function pad(n: number): string { return String(n).padStart(2, "0"); }
+function pad(n: number): string {
+  return String(n).padStart(2, "0");
+}
 
 export function ddmmFromDate(s: string): string {
   const dt = parseDDMMYYYY(s);

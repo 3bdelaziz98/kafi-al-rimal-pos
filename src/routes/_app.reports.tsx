@@ -1,7 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useStore } from "@/lib/storage";
-import { accountsStore, customersStore, suppliersStore, walletsStore, journalStore, productsStore } from "@/lib/appStore";
+import {
+  accountsStore,
+  customersStore,
+  suppliersStore,
+  walletsStore,
+  journalStore,
+  productsStore,
+} from "@/lib/appStore";
 import { Card, PageHeader, Empty } from "@/components/common/PageHeader";
 import { trialBalance, balanceSheet, incomeStatement, inventoryReport } from "@/lib/reportService";
 import { getAccountStatement, getBalance } from "@/lib/journalEngine";
@@ -22,7 +29,7 @@ const TABS = [
   { id: "inventory", label: "تقرير المخزون" },
 ] as const;
 
-type TabId = typeof TABS[number]["id"];
+type TabId = (typeof TABS)[number]["id"];
 
 function ReportsPage() {
   useStore(journalStore);
@@ -33,7 +40,13 @@ function ReportsPage() {
       <PageHeader title="التقارير" />
       <div className="mb-4 -mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
         {TABS.map((t) => (
-          <button key={t.id} onClick={() => setTab(t.id)} className={`whitespace-nowrap rounded-full px-4 py-2 text-xs ${tab === t.id ? "bg-cafe-gold text-cafe-ink" : "bg-card border border-border text-muted-foreground"}`}>{t.label}</button>
+          <button
+            key={t.id}
+            onClick={() => setTab(t.id)}
+            className={`whitespace-nowrap rounded-full px-4 py-2 text-xs ${tab === t.id ? "bg-cafe-gold text-cafe-ink" : "bg-card border border-border text-muted-foreground"}`}
+          >
+            {t.label}
+          </button>
         ))}
       </div>
       {tab === "trial" && <TrialReport />}
@@ -54,24 +67,36 @@ function TrialReport() {
     <Card>
       <div className="mb-3 flex items-center justify-between">
         <h3 className="text-base font-semibold">ميزان المراجعة</h3>
-        <span className={`rounded-md px-2 py-0.5 text-xs ${r.balanced ? "bg-cafe-success/15 text-cafe-success" : "bg-cafe-danger/15 text-cafe-danger"}`}>{r.balanced ? "✅ متوازن" : "❌ غير متوازن"}</span>
+        <span
+          className={`rounded-md px-2 py-0.5 text-xs ${r.balanced ? "bg-cafe-success/15 text-cafe-success" : "bg-cafe-danger/15 text-cafe-danger"}`}
+        >
+          {r.balanced ? "✅ متوازن" : "❌ غير متوازن"}
+        </span>
       </div>
       <table className="w-full text-sm">
-        <thead className="text-xs text-muted-foreground"><tr className="border-b border-border">
-          <th className="px-2 py-2 text-start">الرمز</th><th className="px-2 py-2 text-start">الحساب</th>
-          <th className="px-2 py-2 text-end">مدين</th><th className="px-2 py-2 text-end">دائن</th>
-        </tr></thead>
+        <thead className="text-xs text-muted-foreground">
+          <tr className="border-b border-border">
+            <th className="px-2 py-2 text-start">الرمز</th>
+            <th className="px-2 py-2 text-start">الحساب</th>
+            <th className="px-2 py-2 text-end">مدين</th>
+            <th className="px-2 py-2 text-end">دائن</th>
+          </tr>
+        </thead>
         <tbody>
           {r.rows.map((row) => (
             <tr key={row.account.id} className="border-b border-border/60">
               <td className="px-2 py-2 font-mono text-xs">{row.account.code}</td>
               <td className="px-2 py-2">{row.account.nameAr}</td>
               <td className="px-2 py-2 text-end">{row.debit ? formatCurrency(row.debit) : "—"}</td>
-              <td className="px-2 py-2 text-end">{row.credit ? formatCurrency(row.credit) : "—"}</td>
+              <td className="px-2 py-2 text-end">
+                {row.credit ? formatCurrency(row.credit) : "—"}
+              </td>
             </tr>
           ))}
           <tr className="font-bold">
-            <td colSpan={2} className="px-2 py-2">الإجمالي</td>
+            <td colSpan={2} className="px-2 py-2">
+              الإجمالي
+            </td>
             <td className="px-2 py-2 text-end text-cafe-gold">{formatCurrency(r.totalDebit)}</td>
             <td className="px-2 py-2 text-end text-cafe-gold">{formatCurrency(r.totalCredit)}</td>
           </tr>
@@ -87,18 +112,28 @@ function BalanceReport() {
     <Card>
       <div className="mb-3 flex items-center justify-between">
         <h3 className="text-base font-semibold">الميزانية العمومية</h3>
-        <span className={`rounded-md px-2 py-0.5 text-xs ${b.balanced ? "bg-cafe-success/15 text-cafe-success" : "bg-cafe-danger/15 text-cafe-danger"}`}>{b.balanced ? "✅ متوازنة" : "❌ غير متوازنة"}</span>
+        <span
+          className={`rounded-md px-2 py-0.5 text-xs ${b.balanced ? "bg-cafe-success/15 text-cafe-success" : "bg-cafe-danger/15 text-cafe-danger"}`}
+        >
+          {b.balanced ? "✅ متوازنة" : "❌ غير متوازنة"}
+        </span>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <section>
           <h4 className="mb-2 text-sm font-semibold text-cafe-gold">الأصول</h4>
-          {b.assets.map((r) => <Row key={r.account.id} label={r.account.nameAr} value={r.balance} />)}
+          {b.assets.map((r) => (
+            <Row key={r.account.id} label={r.account.nameAr} value={r.balance} />
+          ))}
           <Row label="إجمالي الأصول" value={b.totalAssets} bold />
         </section>
         <section>
           <h4 className="mb-2 text-sm font-semibold text-cafe-gold">الالتزامات وحقوق الملكية</h4>
-          {b.liabs.map((r) => <Row key={r.account.id} label={r.account.nameAr} value={r.balance} />)}
-          {b.equity.map((r) => <Row key={r.account.id} label={r.account.nameAr} value={r.balance} />)}
+          {b.liabs.map((r) => (
+            <Row key={r.account.id} label={r.account.nameAr} value={r.balance} />
+          ))}
+          {b.equity.map((r) => (
+            <Row key={r.account.id} label={r.account.nameAr} value={r.balance} />
+          ))}
           <Row label="صافي الربح/الخسارة" value={b.net} />
           <Row label="الإجمالي" value={b.totalLiabs + b.totalEquity} bold />
         </section>
@@ -115,15 +150,21 @@ function IncomeReport() {
       <h3 className="mb-3 text-base font-semibold">قائمة الدخل</h3>
       <section className="mb-4">
         <h4 className="mb-2 text-sm font-semibold text-cafe-success">الإيرادات</h4>
-        {i.revRows.map((r) => <Row key={r.account.id} label={r.account.nameAr} value={r.balance} />)}
+        {i.revRows.map((r) => (
+          <Row key={r.account.id} label={r.account.nameAr} value={r.balance} />
+        ))}
         <Row label="إجمالي الإيرادات" value={i.totalRev} bold />
       </section>
       <section>
         <h4 className="mb-2 text-sm font-semibold text-cafe-danger">المصروفات</h4>
-        {i.expRows.map((r) => <Row key={r.account.id} label={r.account.nameAr} value={r.balance} />)}
+        {i.expRows.map((r) => (
+          <Row key={r.account.id} label={r.account.nameAr} value={r.balance} />
+        ))}
         <Row label="إجمالي المصروفات" value={i.totalExp} bold />
       </section>
-      <div className={`mt-4 flex items-center justify-between rounded-xl border-2 px-4 py-3 text-lg font-bold ${net >= 0 ? "border-cafe-success/40 bg-cafe-success/10 text-cafe-success" : "border-cafe-danger/40 bg-cafe-danger/10 text-cafe-danger"}`}>
+      <div
+        className={`mt-4 flex items-center justify-between rounded-xl border-2 px-4 py-3 text-lg font-bold ${net >= 0 ? "border-cafe-success/40 bg-cafe-success/10 text-cafe-success" : "border-cafe-danger/40 bg-cafe-danger/10 text-cafe-danger"}`}
+      >
         <span>{net >= 0 ? "صافي الربح" : "صافي الخسارة"}</span>
         <span>{formatCurrency(Math.abs(net))}</span>
       </div>
@@ -133,7 +174,9 @@ function IncomeReport() {
 
 function Row({ label, value, bold }: { label: string; value: number; bold?: boolean }) {
   return (
-    <div className={`flex items-center justify-between border-b border-border/60 py-1.5 text-sm ${bold ? "font-bold" : ""}`}>
+    <div
+      className={`flex items-center justify-between border-b border-border/60 py-1.5 text-sm ${bold ? "font-bold" : ""}`}
+    >
       <span className={bold ? "" : "text-muted-foreground"}>{label}</span>
       <span className={bold ? "text-cafe-gold" : ""}>{formatCurrency(value)}</span>
     </div>
@@ -147,8 +190,18 @@ function LedgerReport() {
   return (
     <Card>
       <div className="mb-3 flex items-center gap-2">
-        <select value={id} onChange={(e) => setId(e.target.value)} className="w-full max-w-md rounded-md border border-input bg-background p-2 text-sm">
-          {accounts.filter((a) => !a.isParent).map((a) => <option key={a.id} value={a.id}>{a.code} - {a.nameAr}</option>)}
+        <select
+          value={id}
+          onChange={(e) => setId(e.target.value)}
+          className="w-full max-w-md rounded-md border border-input bg-background p-2 text-sm"
+        >
+          {accounts
+            .filter((a) => !a.isParent)
+            .map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.code} - {a.nameAr}
+              </option>
+            ))}
         </select>
       </div>
       <StatementTable rows={stmt} />
@@ -166,8 +219,16 @@ function PartyStatement({ kind }: { kind: "customer" | "supplier" }) {
   return (
     <Card>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <select value={id} onChange={(e) => setId(e.target.value)} className="w-full max-w-md rounded-md border border-input bg-background p-2 text-sm">
-          {list.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+        <select
+          value={id}
+          onChange={(e) => setId(e.target.value)}
+          className="w-full max-w-md rounded-md border border-input bg-background p-2 text-sm"
+        >
+          {list.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
         </select>
         <div className="text-end">
           <div className="text-xs text-muted-foreground">الرصيد الحالي</div>
@@ -188,8 +249,16 @@ function WalletReport() {
   return (
     <Card>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <select value={id} onChange={(e) => setId(e.target.value)} className="w-full max-w-md rounded-md border border-input bg-background p-2 text-sm">
-          {wallets.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+        <select
+          value={id}
+          onChange={(e) => setId(e.target.value)}
+          className="w-full max-w-md rounded-md border border-input bg-background p-2 text-sm"
+        >
+          {wallets.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
         </select>
         <div className="text-end">
           <div className="text-xs text-muted-foreground">الرصيد</div>
@@ -208,24 +277,40 @@ function InventoryReport() {
   return (
     <Card>
       <h3 className="mb-3 text-base font-semibold">تقرير المخزون</h3>
-      {r.rows.length === 0 ? <Empty>لا منتجات</Empty> : (
+      {r.rows.length === 0 ? (
+        <Empty>لا منتجات</Empty>
+      ) : (
         <table className="w-full text-sm">
-          <thead className="text-xs text-muted-foreground"><tr className="border-b border-border">
-            <th className="px-2 py-2 text-start">المنتج</th>
-            <th className="px-2 py-2 text-end">الكمية</th>
-            <th className="px-2 py-2 text-end">تكلفة</th>
-            <th className="px-2 py-2 text-end">القيمة</th>
-          </tr></thead>
+          <thead className="text-xs text-muted-foreground">
+            <tr className="border-b border-border">
+              <th className="px-2 py-2 text-start">المنتج</th>
+              <th className="px-2 py-2 text-end">الكمية</th>
+              <th className="px-2 py-2 text-end">تكلفة</th>
+              <th className="px-2 py-2 text-end">القيمة</th>
+            </tr>
+          </thead>
           <tbody>
             {r.rows.map((row) => (
-              <tr key={row.product.id} className={`border-b border-border/60 ${row.qty <= 5 ? "bg-cafe-danger/5" : ""}`}>
+              <tr
+                key={row.product.id}
+                className={`border-b border-border/60 ${row.qty <= 5 ? "bg-cafe-danger/5" : ""}`}
+              >
                 <td className="px-2 py-2">{row.product.name}</td>
-                <td className={`px-2 py-2 text-end ${row.qty <= 5 ? "text-cafe-danger font-semibold" : ""}`}>{row.qty}</td>
+                <td
+                  className={`px-2 py-2 text-end ${row.qty <= 5 ? "text-cafe-danger font-semibold" : ""}`}
+                >
+                  {row.qty}
+                </td>
                 <td className="px-2 py-2 text-end">{formatCurrency(row.product.cost)}</td>
                 <td className="px-2 py-2 text-end font-semibold">{formatCurrency(row.value)}</td>
               </tr>
             ))}
-            <tr className="font-bold"><td colSpan={3} className="px-2 py-2">إجمالي قيمة المخزون</td><td className="px-2 py-2 text-end text-cafe-gold">{formatCurrency(r.total)}</td></tr>
+            <tr className="font-bold">
+              <td colSpan={3} className="px-2 py-2">
+                إجمالي قيمة المخزون
+              </td>
+              <td className="px-2 py-2 text-end text-cafe-gold">{formatCurrency(r.total)}</td>
+            </tr>
           </tbody>
         </table>
       )}
@@ -233,19 +318,32 @@ function InventoryReport() {
   );
 }
 
-function StatementTable({ rows }: { rows: { date: string; reference: string; description: string; debit: number; credit: number; running: number }[] }) {
+function StatementTable({
+  rows,
+}: {
+  rows: {
+    date: string;
+    reference: string;
+    description: string;
+    debit: number;
+    credit: number;
+    running: number;
+  }[];
+}) {
   if (rows.length === 0) return <Empty>لا حركات</Empty>;
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-xs">
-        <thead className="text-muted-foreground"><tr className="border-b border-border">
-          <th className="px-2 py-2 text-start">التاريخ</th>
-          <th className="px-2 py-2 text-start">المرجع</th>
-          <th className="px-2 py-2 text-start">البيان</th>
-          <th className="px-2 py-2 text-end">مدين</th>
-          <th className="px-2 py-2 text-end">دائن</th>
-          <th className="px-2 py-2 text-end">الرصيد</th>
-        </tr></thead>
+        <thead className="text-muted-foreground">
+          <tr className="border-b border-border">
+            <th className="px-2 py-2 text-start">التاريخ</th>
+            <th className="px-2 py-2 text-start">المرجع</th>
+            <th className="px-2 py-2 text-start">البيان</th>
+            <th className="px-2 py-2 text-end">مدين</th>
+            <th className="px-2 py-2 text-end">دائن</th>
+            <th className="px-2 py-2 text-end">الرصيد</th>
+          </tr>
+        </thead>
         <tbody>
           {rows.map((s, i) => (
             <tr key={i} className="border-b border-border/60">
