@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { Plus, Trash2, Search } from "lucide-react";
+import { Plus, Pencil, Trash2, Search } from "lucide-react";
 import { toast } from "sonner";
 import { useStore } from "@/lib/storage";
 import { purchasesStore, productsStore, suppliersStore, walletsStore } from "@/lib/appStore";
@@ -23,8 +23,12 @@ function PurchasesPage() {
   const user = useCurrentUser();
   const purchases = useStore(purchasesStore);
   const suppliers = useStore(suppliersStore);
+  const products = useStore(productsStore);
+  const wallets = useStore(walletsStore);
   const [search, setSearch] = useState("");
   const [openNew, setOpenNew] = useState(false);
+  const [detail, setDetail] = useState<PurchaseInvoice | null>(null);
+  const [editFrom, setEditFrom] = useState<PurchaseInvoice | null>(null);
 
   if (!can(user?.role, "purchases.all")) {
     return <Empty>ليس لديك صلاحية للوصول إلى المشتريات</Empty>;
@@ -42,7 +46,17 @@ function PurchasesPage() {
     deleteEntry(p.journalEntryId);
     purchasesStore.set((prev) => prev.filter((x) => x.id !== p.id));
     toast.success("تم الحذف");
+    setDetail(null);
   };
+
+  const handleEdit = (p: PurchaseInvoice) => {
+    deleteEntry(p.journalEntryId);
+    purchasesStore.set((prev) => prev.filter((x) => x.id !== p.id));
+    setDetail(null);
+    setEditFrom(p);
+  };
+
+  const canEditDel = user?.role === "Admin" || user?.role === "Accountant";
 
   return (
     <div>
@@ -74,14 +88,14 @@ function PurchasesPage() {
                   const s = suppliers.find((x) => x.id === p.supplierId)?.name || "-";
                   const payLabel = p.paymentType === "cash" ? "نقدي" : p.paymentType === "credit" ? "آجل" : "مختلط";
                   return (
-                    <tr key={p.id} className="border-b border-border/60">
+                    <tr key={p.id} onClick={() => setDetail(p)} className="cursor-pointer border-b border-border/60 hover:bg-muted/40">
                       <td className="px-2 py-2 font-mono">{p.reference}</td>
                       <td className="px-2 py-2">{p.date}</td>
                       <td className="px-2 py-2">{s}</td>
                       <td className="px-2 py-2 text-end font-semibold text-cafe-gold">{formatCurrency(p.total)}</td>
                       <td className="px-2 py-2"><span className="rounded-md bg-muted px-2 py-0.5 text-xs">{payLabel}</span></td>
                       <td className="px-2 py-2 text-end">
-                        <button onClick={() => handleDelete(p)} className="rounded-md p-1.5 text-cafe-danger hover:bg-cafe-danger/10"><Trash2 className="h-4 w-4" /></button>
+                        <button onClick={(e) => { e.stopPropagation(); handleDelete(p); }} className="rounded-md p-1.5 text-cafe-danger hover:bg-cafe-danger/10"><Trash2 className="h-4 w-4" /></button>
                       </td>
                     </tr>
                   );
@@ -92,21 +106,103 @@ function PurchasesPage() {
         )}
       </Card>
       {openNew && <NewPurchaseDialog onClose={() => setOpenNew(false)} />}
+      {editFrom && <NewPurchaseDialog prefill={editFrom} onClose={() => setEditFrom(null)} />}
+      {detail && (
+        <PurchaseDetailDialog
+          invoice={detail}
+          products={products}
+          suppliers={suppliers}
+          wallets={wallets}
+          canEdit={canEditDel}
+          onClose={() => setDetail(null)}
+          onEdit={() => handleEdit(detail)}
+          onDelete={() => handleDelete(detail)}
+        />
+      )}
     </div>
   );
 }
 
-function NewPurchaseDialog({ onClose }: { onClose: () => void }) {
+function PurchaseDetailDialog({
+  invoice, products, suppliers, wallets, canEdit, onClose, onEdit, onDelete,
+}: {
+  invoice: PurchaseInvoice;
+  products: ReturnType<typeof productsStore.get>;
+  suppliers: ReturnType<typeof suppliersStore.get>;
+  wallets: ReturnType<typeof walletsStore.get>;
+  canEdit: boolean;
+  onClose: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  const supplier = suppliers.find((s) => s.id === invoice.supplierId)?.name || "-";
+  const wallet = wallets.find((w) => w.id === invoice.walletId)?.name || "";
+  const payLabel = invoice.paymentType === "cash" ? "نقدي" : invoice.paymentType === "credit" ? "آجل" : "مختلط";
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent dir="rtl" className="max-w-lg max-h-[92vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="font-mono text-sm">{invoice.reference}</DialogTitle>
+          <DialogDescription>{invoice.date} — {supplier}</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4">
+          <div className="overflow-x-auto rounded-xl border border-border">
+            <table className="w-full text-xs">
+              <thead className="bg-muted/40 text-muted-foreground"><tr>
+                <th className="px-2 py-2 text-start">المنتج</th>
+                <th className="px-2 py-2 text-end">الكمية</th>
+                <th className="px-2 py-2 text-end">سعر التكلفة</th>
+                <th className="px-2 py-2 text-end">الإجمالي</th>
+              </tr></thead>
+              <tbody>
+                {invoice.items.map((it, i) => (
+                  <tr key={i} className="border-t border-border/60">
+                    <td className="px-2 py-2">{products.find((p) => p.id === it.productId)?.name || it.productId}</td>
+                    <td className="px-2 py-2 text-end">{it.qty}</td>
+                    <td className="px-2 py-2 text-end">{formatCurrency(it.cost)}</td>
+                    <td className="px-2 py-2 text-end font-semibold">{formatCurrency(it.qty * it.cost)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="space-y-1 rounded-xl border border-border p-3 text-sm">
+            <div className="flex justify-between border-t border-border pt-1 text-base font-bold"><span>الإجمالي</span><span className="text-cafe-gold">{formatCurrency(invoice.total)}</span></div>
+          </div>
+
+          <div className="space-y-1 rounded-xl border border-border p-3 text-sm">
+            <div className="flex justify-between"><span className="text-muted-foreground">طريقة الدفع</span><span>{payLabel}{wallet && ` — ${wallet}`}</span></div>
+            {invoice.paymentType === "mixed" && (
+              <div className="flex justify-between text-xs text-muted-foreground"><span>نقد {formatCurrency(invoice.cashAmount)}</span><span>آجل على المورد {formatCurrency(invoice.creditAmount)}</span></div>
+            )}
+          </div>
+        </div>
+        <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
+          <Button variant="outline" onClick={onClose}>إغلاق</Button>
+          {canEdit && (
+            <>
+              <Button variant="outline" onClick={onEdit}><Pencil className="ms-1 h-4 w-4" /> تعديل</Button>
+              <Button onClick={onDelete} className="bg-cafe-danger text-white hover:bg-cafe-danger/90"><Trash2 className="ms-1 h-4 w-4" /> حذف</Button>
+            </>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function NewPurchaseDialog({ onClose, prefill }: { onClose: () => void; prefill?: PurchaseInvoice }) {
   const suppliers = useStore(suppliersStore);
   const products = useStore(productsStore);
   const wallets = useStore(walletsStore);
 
-  const [supplierId, setSupplierId] = useState(suppliers[0]?.id || "");
-  const [walletId, setWalletId] = useState(wallets[0]?.id || "");
-  const [items, setItems] = useState<InvoiceItem[]>([]);
-  const [discount, setDiscount] = useState(0);
-  const [paymentType, setPaymentType] = useState<PaymentType>("cash");
-  const [cashAmount, setCashAmount] = useState(0);
+  const [supplierId, setSupplierId] = useState(prefill?.supplierId || suppliers[0]?.id || "");
+  const [walletId, setWalletId] = useState(prefill?.walletId || wallets[0]?.id || "");
+  const [items, setItems] = useState<InvoiceItem[]>(prefill?.items ?? []);
+  const [discount, setDiscount] = useState(prefill?.discount ?? 0);
+  const [paymentType, setPaymentType] = useState<PaymentType>(prefill?.paymentType ?? "cash");
+  const [cashAmount, setCashAmount] = useState(prefill?.cashAmount ?? 0);
 
   const today = todayDDMMYYYY();
   const reference = useMemo(() => nextReference("purchase", today), [today]);
@@ -192,8 +288,8 @@ function NewPurchaseDialog({ onClose }: { onClose: () => void }) {
                       className="col-span-5 rounded-md border border-input bg-background p-1.5">
                       {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                     </select>
-                    <Input type="number" value={it.qty} onChange={(e) => update(idx, { qty: Number(e.target.value) || 0 })} className="col-span-2 text-xs" placeholder="كمية" />
-                    <Input type="number" value={it.cost} onChange={(e) => update(idx, { cost: Number(e.target.value) || 0 })} className="col-span-2 text-xs" placeholder="تكلفة" />
+                    <Input type="number" value={it.qty || ""} onChange={(e) => update(idx, { qty: Number(e.target.value) || 0 })} className="col-span-2 text-xs" placeholder="0" />
+                    <Input type="number" value={it.cost || ""} onChange={(e) => update(idx, { cost: Number(e.target.value) || 0 })} className="col-span-2 text-xs" placeholder="0.00" />
                     <div className="col-span-2 flex items-center justify-end font-semibold">{formatCurrency(it.qty * it.cost)}</div>
                     <button onClick={() => setItems((p) => p.filter((_, k) => k !== idx))} className="col-span-1 text-cafe-danger"><Trash2 className="h-3.5 w-3.5" /></button>
                   </div>
@@ -205,7 +301,7 @@ function NewPurchaseDialog({ onClose }: { onClose: () => void }) {
           <div className="space-y-1 rounded-xl border border-border p-3 text-sm">
             <div className="flex justify-between"><span className="text-muted-foreground">المجموع</span><span>{formatCurrency(subtotal)}</span></div>
             <div className="flex items-center justify-between"><span className="text-muted-foreground">خصم</span>
-              <Input type="number" value={discount} onChange={(e) => setDiscount(Number(e.target.value) || 0)} className="w-24" />
+              <Input type="number" value={discount || ""} onChange={(e) => setDiscount(Number(e.target.value) || 0)} className="w-24" placeholder="0.00" />
             </div>
             <div className="flex justify-between border-t border-border pt-1 text-base font-bold"><span>الإجمالي</span><span className="text-cafe-gold">{formatCurrency(total)}</span></div>
           </div>
@@ -220,7 +316,7 @@ function NewPurchaseDialog({ onClose }: { onClose: () => void }) {
             </div>
             {paymentType === "mixed" && (
               <div className="grid grid-cols-2 gap-2">
-                <div><Label className="text-xs">نقد</Label><Input type="number" value={cashAmount} onChange={(e) => setCashAmount(Number(e.target.value) || 0)} /></div>
+                <div><Label className="text-xs">نقد</Label><Input type="number" value={cashAmount || ""} onChange={(e) => setCashAmount(Number(e.target.value) || 0)} placeholder="0.00" /></div>
                 <div><Label className="text-xs">آجل (تلقائي)</Label><Input value={creditAmount.toFixed(2)} readOnly className="bg-muted" /></div>
               </div>
             )}
