@@ -3,12 +3,12 @@ import { useState } from "react";
 import { Plus, Trash2, Search, Pencil, AlertTriangle, Settings as Cog } from "lucide-react";
 import { toast } from "sonner";
 import { useStore } from "@/lib/storage";
-import { productsStore, categoriesStore, journalStore, settingsStore } from "@/lib/appStore";
+import { productsStore, categoriesStore, journalStore, settingsStore, salesStore, purchasesStore, customersStore, suppliersStore } from "@/lib/appStore";
 import { Card, PageHeader, Empty } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { formatCurrency, uid } from "@/lib/formatters";
 import { getStockQty } from "@/lib/journalEngine";
 import type { Product } from "@/lib/types";
@@ -27,6 +27,7 @@ function InventoryPage() {
   const [editing, setEditing] = useState<Product | null>(null);
   const [openNew, setOpenNew] = useState(false);
   const [catManage, setCatManage] = useState(false);
+  const [movement, setMovement] = useState<Product | null>(null);
 
   const filtered = products.filter((p) => {
     if (activeCat !== "all" && p.categoryId !== activeCat) return false;
@@ -62,7 +63,11 @@ function InventoryPage() {
               const qty = getStockQty(p.id);
               const low = qty <= settings.lowStockThreshold;
               return (
-                <div key={p.id} className="rounded-xl border border-border bg-card p-3">
+                <div
+                  key={p.id}
+                  onClick={() => setMovement(p)}
+                  className="cursor-pointer rounded-xl border border-border bg-card p-3 transition hover:border-cafe-gold/60"
+                >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="font-semibold">{p.name}</div>
@@ -78,8 +83,8 @@ function InventoryPage() {
                     <div><div className="text-muted-foreground">قيمة</div><div className="font-semibold text-cafe-gold">{formatCurrency(qty * p.cost)}</div></div>
                   </div>
                   <div className="mt-2 flex justify-end gap-1">
-                    <button onClick={() => setEditing(p)} className="rounded-md p-1.5 text-cafe-navy hover:bg-cafe-navy/10"><Pencil className="h-4 w-4" /></button>
-                    <button onClick={() => deleteProduct(p)} className="rounded-md p-1.5 text-cafe-danger hover:bg-cafe-danger/10"><Trash2 className="h-4 w-4" /></button>
+                    <button onClick={(e) => { e.stopPropagation(); setEditing(p); }} className="rounded-md p-1.5 text-cafe-navy hover:bg-cafe-navy/10"><Pencil className="h-4 w-4" /></button>
+                    <button onClick={(e) => { e.stopPropagation(); deleteProduct(p); }} className="rounded-md p-1.5 text-cafe-danger hover:bg-cafe-danger/10"><Trash2 className="h-4 w-4" /></button>
                   </div>
                 </div>
               );
@@ -106,7 +111,7 @@ function InventoryPage() {
                   const qty = getStockQty(p.id);
                   const low = qty <= settings.lowStockThreshold;
                   return (
-                    <tr key={p.id} className="border-b border-border/60">
+                    <tr key={p.id} onClick={() => setMovement(p)} className="cursor-pointer border-b border-border/60 hover:bg-muted/40">
                       <td className="px-2 py-2 font-medium">{p.name}</td>
                       <td className="px-2 py-2 text-muted-foreground">{categories.find((c) => c.id === p.categoryId)?.name}</td>
                       <td className="px-2 py-2">{p.unit}</td>
@@ -115,8 +120,8 @@ function InventoryPage() {
                       <td className={`px-2 py-2 text-end ${low ? "text-cafe-danger font-semibold" : ""}`}>{low && "🔴 "}{qty}</td>
                       <td className="px-2 py-2 text-end font-semibold text-cafe-gold">{formatCurrency(qty * p.cost)}</td>
                       <td className="px-2 py-2 text-end">
-                        <button onClick={() => setEditing(p)} className="rounded-md p-1.5 text-cafe-navy hover:bg-cafe-navy/10"><Pencil className="h-4 w-4" /></button>
-                        <button onClick={() => deleteProduct(p)} className="rounded-md p-1.5 text-cafe-danger hover:bg-cafe-danger/10"><Trash2 className="h-4 w-4" /></button>
+                        <button onClick={(e) => { e.stopPropagation(); setEditing(p); }} className="rounded-md p-1.5 text-cafe-navy hover:bg-cafe-navy/10"><Pencil className="h-4 w-4" /></button>
+                        <button onClick={(e) => { e.stopPropagation(); deleteProduct(p); }} className="rounded-md p-1.5 text-cafe-danger hover:bg-cafe-danger/10"><Trash2 className="h-4 w-4" /></button>
                       </td>
                     </tr>
                   );
@@ -130,6 +135,7 @@ function InventoryPage() {
       {openNew && <ProductDialog onClose={() => setOpenNew(false)} />}
       {editing && <ProductDialog product={editing} onClose={() => setEditing(null)} />}
       {catManage && <CatDialog onClose={() => setCatManage(false)} />}
+      {movement && <MovementDialog product={movement} onClose={() => setMovement(null)} />}
     </div>
   );
 }
@@ -176,10 +182,10 @@ function ProductDialog({ product, onClose }: { product?: Product; onClose: () =>
             <div><Label className="text-xs">الوحدة</Label><Input value={unit} onChange={(e) => setUnit(e.target.value)} /></div>
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <div><Label className="text-xs">تكلفة</Label><Input type="number" value={cost} onChange={(e) => setCost(Number(e.target.value) || 0)} /></div>
-            <div><Label className="text-xs">بيع</Label><Input type="number" value={price} onChange={(e) => setPrice(Number(e.target.value) || 0)} /></div>
+            <div><Label className="text-xs">سعر التكلفة</Label><Input type="number" value={cost || ""} onChange={(e) => setCost(Number(e.target.value) || 0)} placeholder="0.00" /></div>
+            <div><Label className="text-xs">سعر البيع</Label><Input type="number" value={price || ""} onChange={(e) => setPrice(Number(e.target.value) || 0)} placeholder="0.00" /></div>
           </div>
-          <div><Label className="text-xs">كمية افتتاحية</Label><Input type="number" value={openingQty} onChange={(e) => setOpeningQty(Number(e.target.value) || 0)} /></div>
+          <div><Label className="text-xs">كمية افتتاحية</Label><Input type="number" value={openingQty || ""} onChange={(e) => setOpeningQty(Number(e.target.value) || 0)} placeholder="0" /></div>
         </div>
         <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
           <Button variant="outline" onClick={onClose}>إلغاء</Button>
