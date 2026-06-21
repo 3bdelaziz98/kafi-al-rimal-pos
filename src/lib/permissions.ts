@@ -1,5 +1,12 @@
 import type { Role } from "./types";
 
+export const ROLE_AR: Record<Role, string> = {
+  Admin: "مدير",
+  Accountant: "محاسب",
+  Cashier: "كاشير",
+  Viewer: "مشاهد",
+};
+
 export type Capability =
   | "sales.add" | "sales.editDelete"
   | "purchases.all"

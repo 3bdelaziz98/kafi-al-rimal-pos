@@ -24,9 +24,7 @@ const ITEMS: NavItem[] = [
   { to: "/settings", label: "الإعدادات", icon: SettingsIcon, adminOnly: true },
 ];
 
-const ROLE_LABEL: Record<string, string> = {
-  Admin: "مدير النظام", Accountant: "محاسب", Cashier: "كاشير", Viewer: "مشاهد",
-};
+import { ROLE_AR } from "@/lib/permissions";
 
 export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
@@ -60,7 +58,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
             <div>
               <div className="text-base font-bold text-white">{settings.cafeName}</div>
               <div className="text-xs text-cafe-gold-light">
-                {user ? ROLE_LABEL[user.role] : "ضيف"}
+                {user ? ROLE_AR[user.role] : "ضيف"}
               </div>
             </div>
           </div>
