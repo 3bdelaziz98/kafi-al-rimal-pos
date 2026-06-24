@@ -92,8 +92,8 @@ function ChartPage() {
             <option value="expense">مصروفات</option>
           </select>
         </div>
-        <div className="overflow-x-auto" dir="ltr">
-        <table className="w-full min-w-[520px] text-sm" dir="rtl">
+        <div className="overflow-x-auto">
+        <table className="w-full text-sm">
           <thead className="text-xs text-muted-foreground">
             <tr className="border-b border-border">
               <th className="px-2 py-2 text-start">الرمز</th>
