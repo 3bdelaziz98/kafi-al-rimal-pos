@@ -92,7 +92,8 @@ function ChartPage() {
             <option value="expense">مصروفات</option>
           </select>
         </div>
-        <table className="w-full text-sm">
+        <div className="overflow-x-auto" dir="ltr">
+        <table className="w-full text-sm" dir="rtl">
           <thead className="text-xs text-muted-foreground">
             <tr className="border-b border-border">
               <th className="px-2 py-2 text-start">الرمز</th>
@@ -153,6 +154,7 @@ function ChartPage() {
             })}
           </tbody>
         </table>
+        </div>
       </Card>
       {open && <AccountDialog onClose={() => setOpen(false)} />}
       {edit && <AccountDialog account={edit} onClose={() => setEdit(null)} />}
