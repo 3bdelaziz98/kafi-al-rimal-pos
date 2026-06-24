@@ -131,22 +131,22 @@ function ChartPage() {
                     {a.normalBalance === "debit" ? "مدين" : "دائن"}
                   </td>
                   <td className="px-2 py-2 text-end">
-                    {!a.system && (
-                      <>
-                        <button
-                          onClick={() => setEdit(a)}
-                          className="rounded-md p-1.5 text-cafe-navy hover:bg-cafe-navy/10"
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </button>
-                        <button
-                          onClick={() => handleDelete(a)}
-                          className="rounded-md p-1.5 text-cafe-danger hover:bg-cafe-danger/10"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </>
-                    )}
+                    <div className="inline-flex items-center justify-end gap-1">
+                      <button
+                        onClick={() => setEdit(a)}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-cafe-navy hover:bg-cafe-navy/10"
+                        aria-label="تعديل"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      <button
+                        onClick={() => handleDelete(a)}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-cafe-danger hover:bg-cafe-danger/10"
+                        aria-label="حذف"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               );
