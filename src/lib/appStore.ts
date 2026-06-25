@@ -54,47 +54,51 @@ export const currentUserStore = createStore<{ userId: string | null }>(K("sessio
 /** Ensures dynamic accounts exist for customers/suppliers/wallets. */
 export function syncDynamicAccounts() {
   const accounts = accountsStore.get();
-  const byId = new Set(accounts.map((a) => a.id));
+  const byId = new Map(accounts.map((a) => [a.id, a]));
   const additions: Account[] = [];
-  for (const c of customersStore.get()) {
-    if (!byId.has(c.accountId)) {
-      additions.push({
-        id: c.accountId,
-        code: c.accountId,
-        nameAr: c.name,
-        type: "asset",
-        normalBalance: "debit",
-        parentId: "1300",
-      });
+  const renames = new Map<string, string>();
+
+  const reconcile = (
+    accountId: string,
+    name: string,
+    defaults: Omit<Account, "id" | "code" | "nameAr">,
+  ) => {
+    const existing = byId.get(accountId);
+    if (!existing) {
+      additions.push({ id: accountId, code: accountId, nameAr: name, ...defaults });
+    } else if (existing.nameAr !== name) {
+      renames.set(accountId, name);
     }
+  };
+
+  for (const c of customersStore.get()) {
+    reconcile(c.accountId, c.name, {
+      type: "asset",
+      normalBalance: "debit",
+      parentId: "1300",
+    });
   }
   for (const s of suppliersStore.get()) {
-    if (!byId.has(s.accountId)) {
-      additions.push({
-        id: s.accountId,
-        code: s.accountId,
-        nameAr: s.name,
-        type: "liability",
-        normalBalance: "credit",
-        parentId: "2100",
-      });
-    }
+    reconcile(s.accountId, s.name, {
+      type: "liability",
+      normalBalance: "credit",
+      parentId: "2100",
+    });
   }
   for (const w of walletsStore.get()) {
-    if (!byId.has(w.accountId)) {
-      additions.push({
-        id: w.accountId,
-        code: w.accountId,
-        nameAr: w.name,
-        type: "asset",
-        normalBalance: "debit",
-        parentId: "1200",
-      });
-    }
+    reconcile(w.accountId, w.name, {
+      type: "asset",
+      normalBalance: "debit",
+      parentId: "1200",
+    });
   }
-  if (additions.length > 0) {
-    accountsStore.set([...accounts, ...additions]);
-  }
+
+  if (additions.length === 0 && renames.size === 0) return;
+  const next = accounts.map((a) =>
+    renames.has(a.id) ? { ...a, nameAr: renames.get(a.id)! } : a,
+  );
+  if (additions.length > 0) next.push(...additions);
+  accountsStore.set(next);
 }
 
 export function getAccount(id: string): Account | undefined {

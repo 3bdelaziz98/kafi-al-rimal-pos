@@ -9,6 +9,7 @@ import {
   walletsStore,
   journalStore,
   syncDynamicAccounts,
+  accountsStore,
 } from "@/lib/appStore";
 import { Card, PageHeader, Empty } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -275,6 +276,7 @@ function WalletsCard() {
     }
     if (!confirm(`حذف ${w.name}؟`)) return;
     walletsStore.set((p) => p.filter((x) => x.id !== w.id));
+    accountsStore.set((p) => p.filter((a) => a.id !== w.accountId));
     toast.success("تم");
   };
 
@@ -302,6 +304,7 @@ function WalletsCard() {
                       walletsStore.set((p) =>
                         p.map((x) => (x.id === w.id ? { ...x, name: edit.name } : x)),
                       );
+                      syncDynamicAccounts();
                       setEdit(null);
                     }}
                     autoFocus
