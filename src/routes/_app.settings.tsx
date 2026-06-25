@@ -9,6 +9,7 @@ import {
   walletsStore,
   journalStore,
   syncDynamicAccounts,
+  accountsStore,
 } from "@/lib/appStore";
 import { Card, PageHeader, Empty } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -302,6 +303,7 @@ function WalletsCard() {
                       walletsStore.set((p) =>
                         p.map((x) => (x.id === w.id ? { ...x, name: edit.name } : x)),
                       );
+                      syncDynamicAccounts();
                       setEdit(null);
                     }}
                     autoFocus
