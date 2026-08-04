@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
+import { useStore } from "@/lib/storage";
+import { settingsStore } from "@/lib/appStore";
 
 export const Route = createFileRoute("/login")({
   ssr: false,
@@ -24,6 +26,13 @@ function LoginPage() {
   const user = useCurrentUser();
   const [email, setEmail] = useState("admin@cafe.ps");
   const [password, setPassword] = useState("admin123");
+  const settings = useStore(settingsStore);
+
+  useEffect(() => {
+    if (typeof document !== "undefined" && settings.cafeName) {
+      document.title = `${settings.cafeName} — نظام نقاط البيع والمحاسبة`;
+    }
+  }, [settings.cafeName]);
 
   useEffect(() => {
     if (user) navigate({ to: "/dashboard" });
@@ -51,7 +60,7 @@ function LoginPage() {
             <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-cafe-gold text-cafe-ink shadow-sm">
               <Coffee className="h-8 w-8" />
             </div>
-            <h1 className="text-2xl font-bold">كافي الرمال</h1>
+            <h1 className="text-2xl font-bold">{settings.cafeName}</h1>
             <p className="mt-1 text-sm text-muted-foreground">نظام نقاط البيع والمحاسبة</p>
           </div>
 
