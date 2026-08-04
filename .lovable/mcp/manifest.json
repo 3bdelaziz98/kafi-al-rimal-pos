@@ -1,0 +1,185 @@
+{
+  "version": 1,
+  "sdk_version": "0.26.1",
+  "path": "/mcp",
+  "auth": {
+    "type": "none"
+  },
+  "mcp": {
+    "server": {
+      "name": "kafi-al-rimal-pos",
+      "version": "0.1.0",
+      "title": "Kafi Al Rimal POS"
+    },
+    "tools": [
+      {
+        "name": "list_accounts",
+        "title": "دليل الحسابات",
+        "description": "List the café's default chart of accounts (رقم الحساب، الاسم العربي، النوع، الحساب الأب). Optionally filter by account type or search text.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "type": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "asset",
+                    "liability",
+                    "equity",
+                    "revenue",
+                    "expense"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by account type, or null for all types."
+            },
+            "search": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by Arabic name or code substring, or null."
+            }
+          },
+          "required": [
+            "type",
+            "search"
+          ]
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_products",
+        "title": "قائمة المنتجات",
+        "description": "List the café's default menu/inventory items with category, unit, cost, selling price and opening quantity.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "categoryName": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by Arabic category name (e.g. مشروبات ساخنة), or null for all."
+            }
+          },
+          "required": [
+            "categoryName"
+          ]
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "build_sale_entry",
+        "title": "بناء قيد مبيعات",
+        "description": "Build the double-entry journal lines for a cash café sale from a list of menu items and quantities, including revenue and cost-of-goods-sold lines. Returns a preview only; nothing is saved.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "productName": {
+                    "type": "string",
+                    "description": "Arabic product name from list_products."
+                  },
+                  "qty": {
+                    "type": "number",
+                    "description": "Quantity sold."
+                  }
+                },
+                "required": [
+                  "productName",
+                  "qty"
+                ]
+              },
+              "description": "Sold items."
+            }
+          },
+          "required": [
+            "items"
+          ]
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "validate_journal_entry",
+        "title": "تدقيق قيد يومية",
+        "description": "Validate a double-entry journal entry: checks that debits equal credits, that each line has exactly one side, and that every account code exists in the default chart of accounts.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "lines": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "accountCode": {
+                    "type": "string",
+                    "description": "Account code, e.g. 1110."
+                  },
+                  "debit": {
+                    "type": "number",
+                    "description": "Debit amount, 0 if none."
+                  },
+                  "credit": {
+                    "type": "number",
+                    "description": "Credit amount, 0 if none."
+                  }
+                },
+                "required": [
+                  "accountCode",
+                  "debit",
+                  "credit"
+                ]
+              },
+              "description": "The journal entry lines (at least two)."
+            }
+          },
+          "required": [
+            "lines"
+          ]
+        },
+        "outputSchema": null
+      }
+    ]
+  }
+}
