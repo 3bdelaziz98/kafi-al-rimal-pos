@@ -4,6 +4,8 @@ import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { Sidebar } from "./Sidebar";
 import { useCurrentUser } from "@/lib/auth";
 import { Toaster } from "@/components/ui/sonner";
+import { useStore } from "@/lib/storage";
+import { settingsStore } from "@/lib/appStore";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -11,6 +13,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const [ready, setReady] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const settings = useStore(settingsStore);
+
+  useEffect(() => {
+    if (typeof document !== "undefined" && settings.cafeName) {
+      document.title = `${settings.cafeName} — نظام نقاط البيع والمحاسبة`;
+    }
+  }, [settings.cafeName]);
 
   useEffect(() => {
     setReady(true);
@@ -40,7 +49,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           >
             <Menu className="h-5 w-5" />
           </button>
-          <div className="text-sm font-semibold">كافي الرمال</div>
+          <div className="text-sm font-semibold">{settings.cafeName}</div>
           <div className="w-9" />
         </header>
         <main key={pathname} className="route-fade flex-1 px-4 py-5 sm:px-6 lg:px-8">
