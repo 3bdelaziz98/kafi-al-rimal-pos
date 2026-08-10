@@ -61,8 +61,13 @@ export function nextReference(source: JournalSource, date: string): string {
   const existing = journalStore
     .get()
     .filter((e) => e.source === source && ddmmFromDate(e.date) === ddmm);
-  const n = existing.length + 1;
-  return `${prefix}${ddmm}-${n}`;
+  // Use max existing suffix + 1 (not count + 1) so deletions never cause duplicates.
+  let max = 0;
+  for (const e of existing) {
+    const m = /-(\d+)$/.exec(e.reference);
+    if (m) max = Math.max(max, Number(m[1]));
+  }
+  return `${prefix}${ddmm}-${max + 1}`;
 }
 
 export interface CreateEntryInput {
@@ -71,6 +76,8 @@ export interface CreateEntryInput {
   description: string;
   lines: JournalLine[];
   sourceId?: string;
+  /** Keeps the original reference when re-posting an edited invoice/voucher. */
+  reference?: string;
 }
 
 export function createEntry(input: CreateEntryInput): JournalEntry {
@@ -81,7 +88,7 @@ export function createEntry(input: CreateEntryInput): JournalEntry {
   const entry: JournalEntry = {
     id: uid("je-"),
     date,
-    reference: nextReference(input.source, date),
+    reference: input.reference || nextReference(input.source, date),
     source: input.source,
     description: input.description,
     lines: input.lines.map((l) => ({
@@ -206,6 +213,7 @@ export interface SaleTemplateInput {
   walletAccountId: string;
   description: string;
   sourceId: string;
+  reference?: string;
 }
 
 export function postSaleEntry(i: SaleTemplateInput) {
@@ -233,6 +241,7 @@ export function postSaleEntry(i: SaleTemplateInput) {
     description: i.description,
     lines,
     sourceId: i.sourceId,
+    reference: i.reference,
   });
 }
 
@@ -246,6 +255,7 @@ export interface PurchaseTemplateInput {
   walletAccountId: string;
   description: string;
   sourceId: string;
+  reference?: string;
 }
 
 export function postPurchaseEntry(i: PurchaseTemplateInput) {
@@ -266,6 +276,7 @@ export function postPurchaseEntry(i: PurchaseTemplateInput) {
     description: i.description,
     lines,
     sourceId: i.sourceId,
+    reference: i.reference,
   });
 }
 

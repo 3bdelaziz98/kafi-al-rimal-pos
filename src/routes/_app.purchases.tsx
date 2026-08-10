@@ -59,8 +59,7 @@ function PurchasesPage() {
   };
 
   const handleEdit = (p: PurchaseInvoice) => {
-    deleteEntry(p.journalEntryId);
-    purchasesStore.set((prev) => prev.filter((x) => x.id !== p.id));
+    // open the form prefilled; the original invoice is only replaced after a successful save
     setDetail(null);
     setEditFrom(p);
   };
@@ -289,8 +288,11 @@ function NewPurchaseDialog({
   const [paymentType, setPaymentType] = useState<PaymentType>(prefill?.paymentType ?? "cash");
   const [cashAmount, setCashAmount] = useState(prefill?.cashAmount ?? 0);
 
-  const today = todayDDMMYYYY();
-  const reference = useMemo(() => nextReference("purchase", today), [today]);
+  const date = prefill?.date ?? todayDDMMYYYY();
+  const reference = useMemo(
+    () => prefill?.reference ?? nextReference("purchase", date),
+    [prefill, date],
+  );
   const subtotal = items.reduce((s, i) => s + i.qty * i.cost, 0);
   const total = Math.max(0, subtotal - discount);
   const creditAmount = Math.max(0, total - cashAmount);
@@ -320,9 +322,9 @@ function NewPurchaseDialog({
       return;
     }
     try {
-      const invoiceId = uid("pur-");
+      const invoiceId = prefill?.id ?? uid("pur-");
       const je = postPurchaseEntry({
-        date: today,
+        date,
         total,
         paymentType,
         cashAmount: paymentType === "cash" ? total : paymentType === "mixed" ? cashAmount : 0,
@@ -331,6 +333,7 @@ function NewPurchaseDialog({
         walletAccountId: wallet?.accountId || "",
         description: `فاتورة شراء ${reference} - ${supplier.name}`,
         sourceId: invoiceId,
+        reference: prefill?.reference,
       });
       // Update product costs to last purchase price
       for (const i of items) {
@@ -341,7 +344,7 @@ function NewPurchaseDialog({
       const inv: PurchaseInvoice = {
         id: invoiceId,
         reference: je.reference,
-        date: today,
+        date,
         supplierId,
         walletId,
         items,
@@ -353,8 +356,10 @@ function NewPurchaseDialog({
         creditAmount: paymentType === "credit" ? total : paymentType === "mixed" ? creditAmount : 0,
         journalEntryId: je.id,
       };
-      purchasesStore.set((prev) => [...prev, inv]);
-      toast.success(`تم حفظ ${je.reference}`);
+      // atomic swap: the original entry/invoice are removed only after the new ones were created
+      if (prefill) deleteEntry(prefill.journalEntryId);
+      purchasesStore.set((prev) => [...prev.filter((x) => x.id !== invoiceId), inv]);
+      toast.success(prefill ? `تم تعديل ${je.reference}` : `تم حفظ ${je.reference}`);
       onClose();
     } catch (e: any) {
       toast.error(e.message);
@@ -365,7 +370,7 @@ function NewPurchaseDialog({
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-2xl max-h-[92vh] overflow-y-auto" dir="rtl">
         <DialogHeader>
-          <DialogTitle>فاتورة شراء جديدة</DialogTitle>
+          <DialogTitle>{prefill ? "تعديل فاتورة شراء" : "فاتورة شراء جديدة"}</DialogTitle>
           <DialogDescription className="font-mono text-xs">رقم: {reference}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
