@@ -4,7 +4,7 @@ import { Plus, Search, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useStore } from "@/lib/storage";
 import { accountsStore, journalStore } from "@/lib/appStore";
-import { Card, PageHeader, Empty } from "@/components/common/PageHeader";
+import { Card, PageHeader, Empty, NoAccess } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -43,9 +43,7 @@ function ChartPage() {
   const [edit, setEdit] = useState<Account | null>(null);
   const [view, setView] = useState<Account | null>(null);
 
-  if (!can(user?.role, "chart.manage") && user?.role !== "Admin") {
-    return <Empty>هذه الشاشة مخصصة للمدير</Empty>;
-  }
+  if (!can(user?.role, "chart.manage")) return <NoAccess />;
 
   const filtered = accounts
     .filter(
@@ -93,67 +91,67 @@ function ChartPage() {
           </select>
         </div>
         <div className="overflow-x-auto" dir="ltr">
-        <table className="w-full text-sm" dir="rtl">
-          <thead className="text-xs text-muted-foreground">
-            <tr className="border-b border-border">
-              <th className="px-2 py-2 text-start">الرمز</th>
-              <th className="px-2 py-2 text-start">الاسم</th>
-              <th className="px-2 py-2 text-start">النوع</th>
-              <th className="px-2 py-2 text-start">الطبيعة</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((a) => {
-              const isChild = !!a.parentId && !a.isParent;
-              const badge = TYPE_BADGE[a.type];
-              return (
-                <tr
-                  key={a.id}
-                  className={`border-b border-border/60 ${a.isParent ? "bg-cafe-gold/5" : ""}`}
-                >
-                  <td
-                    className={`px-2 py-2 font-mono text-xs ${a.isParent ? "font-bold" : ""}`}
-                    style={isChild ? { paddingInlineStart: 24 } : undefined}
+          <table className="w-full text-sm" dir="rtl">
+            <thead className="text-xs text-muted-foreground">
+              <tr className="border-b border-border">
+                <th className="px-2 py-2 text-start">الرمز</th>
+                <th className="px-2 py-2 text-start">الاسم</th>
+                <th className="px-2 py-2 text-start">النوع</th>
+                <th className="px-2 py-2 text-start">الطبيعة</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((a) => {
+                const isChild = !!a.parentId && !a.isParent;
+                const badge = TYPE_BADGE[a.type];
+                return (
+                  <tr
+                    key={a.id}
+                    className={`border-b border-border/60 ${a.isParent ? "bg-cafe-gold/5" : ""}`}
                   >
-                    {a.code}
-                  </td>
-                  <td className={`px-2 py-2 ${a.isParent ? "font-bold" : ""}`}>
-                    <button onClick={() => setView(a)} className="hover:text-cafe-gold">
-                      {a.nameAr}
-                    </button>
-                  </td>
-                  <td className="px-2 py-2">
-                    <span className={`rounded-md px-2 py-0.5 text-xs ${badge.cls}`}>
-                      {badge.label}
-                    </span>
-                  </td>
-                  <td className="px-2 py-2 text-xs text-muted-foreground">
-                    {a.normalBalance === "debit" ? "مدين" : "دائن"}
-                  </td>
-                  <td className="px-2 py-2 text-end">
-                    <div className="inline-flex items-center justify-end gap-1">
-                      <button
-                        onClick={() => setEdit(a)}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-cafe-navy hover:bg-cafe-navy/10"
-                        aria-label="تعديل"
-                      >
-                        <Pencil className="h-4 w-4" />
+                    <td
+                      className={`px-2 py-2 font-mono text-xs ${a.isParent ? "font-bold" : ""}`}
+                      style={isChild ? { paddingInlineStart: 24 } : undefined}
+                    >
+                      {a.code}
+                    </td>
+                    <td className={`px-2 py-2 ${a.isParent ? "font-bold" : ""}`}>
+                      <button onClick={() => setView(a)} className="hover:text-cafe-gold">
+                        {a.nameAr}
                       </button>
-                      <button
-                        onClick={() => handleDelete(a)}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-cafe-danger hover:bg-cafe-danger/10"
-                        aria-label="حذف"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                    </td>
+                    <td className="px-2 py-2">
+                      <span className={`rounded-md px-2 py-0.5 text-xs ${badge.cls}`}>
+                        {badge.label}
+                      </span>
+                    </td>
+                    <td className="px-2 py-2 text-xs text-muted-foreground">
+                      {a.normalBalance === "debit" ? "مدين" : "دائن"}
+                    </td>
+                    <td className="px-2 py-2 text-end">
+                      <div className="inline-flex items-center justify-end gap-1">
+                        <button
+                          onClick={() => setEdit(a)}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-cafe-navy hover:bg-cafe-navy/10"
+                          aria-label="تعديل"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                        <button
+                          onClick={() => handleDelete(a)}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-cafe-danger hover:bg-cafe-danger/10"
+                          aria-label="حذف"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       </Card>
       {open && <AccountDialog onClose={() => setOpen(false)} />}

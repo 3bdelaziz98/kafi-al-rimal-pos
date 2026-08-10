@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
-import { Plus, Trash2, Pencil } from "lucide-react";
+import { useRef, useState } from "react";
+import { Plus, Trash2, Pencil, Download, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { useStore } from "@/lib/storage";
 import {
@@ -11,7 +11,7 @@ import {
   syncDynamicAccounts,
   accountsStore,
 } from "@/lib/appStore";
-import { Card, PageHeader, Empty } from "@/components/common/PageHeader";
+import { Card, PageHeader, NoAccess } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,10 +23,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { uid, formatCurrency } from "@/lib/formatters";
+import { downloadBackup, restoreBackup } from "@/lib/backup";
 import { useCurrentUser } from "@/lib/auth";
 import { getBalance } from "@/lib/journalEngine";
 import type { Role, User, Wallet } from "@/lib/types";
-import { ROLE_AR } from "@/lib/permissions";
+import { ROLE_AR, can } from "@/lib/permissions";
 
 export const Route = createFileRoute("/_app/settings")({
   component: SettingsPage,
@@ -34,7 +35,7 @@ export const Route = createFileRoute("/_app/settings")({
 
 function SettingsPage() {
   const user = useCurrentUser();
-  if (user?.role !== "Admin") return <Empty>هذه الشاشة مخصصة للمدير</Empty>;
+  if (!can(user?.role, "settings.manage")) return <NoAccess />;
   return (
     <div>
       <PageHeader title="الإعدادات" />
@@ -42,6 +43,7 @@ function SettingsPage() {
       <UsersCard />
       <WalletsCard />
       <LowStockCard />
+      <BackupCard />
     </div>
   );
 }
@@ -340,6 +342,68 @@ function WalletsCard() {
         <Button onClick={handleAdd} className="bg-cafe-gold text-cafe-ink hover:bg-cafe-gold-light">
           <Plus className="ms-1 h-4 w-4" /> إضافة
         </Button>
+      </div>
+    </Card>
+  );
+}
+
+function BackupCard() {
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const handleExport = () => {
+    try {
+      downloadBackup();
+      toast.success("تم تنزيل النسخة الاحتياطية");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "فشل التصدير");
+    }
+  };
+
+  const handleImportFile = async (file: File) => {
+    if (
+      !confirm(
+        "استيراد النسخة الاحتياطية سيستبدل جميع البيانات الحالية (الفواتير، القيود، المنتجات، المستخدمين...). هل أنت متأكد؟",
+      )
+    )
+      return;
+    try {
+      const text = await file.text();
+      restoreBackup(text);
+      toast.success("تم الاستيراد بنجاح — سيُعاد تحميل الصفحة");
+      // إعادة التحميل ضرورية حتى تُعاد تهيئة المخازن من التخزين الجديد
+      setTimeout(() => window.location.reload(), 800);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "فشل الاستيراد");
+    }
+  };
+
+  return (
+    <Card className="mb-4">
+      <h3 className="mb-1 text-base font-semibold">النسخ الاحتياطي</h3>
+      <p className="mb-3 text-xs text-muted-foreground">
+        البيانات محفوظة في هذا المتصفح فقط. صدّر نسخة احتياطية بشكل دوري لحمايتها من الفقدان.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          onClick={handleExport}
+          className="bg-cafe-gold text-cafe-ink hover:bg-cafe-gold-light"
+        >
+          <Download className="ms-1 h-4 w-4" /> تصدير نسخة احتياطية
+        </Button>
+        <Button variant="outline" onClick={() => fileRef.current?.click()}>
+          <Upload className="ms-1 h-4 w-4" /> استيراد نسخة احتياطية
+        </Button>
+        <input
+          ref={fileRef}
+          type="file"
+          accept="application/json,.json"
+          className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) handleImportFile(f);
+            e.target.value = "";
+          }}
+        />
       </div>
     </Card>
   );

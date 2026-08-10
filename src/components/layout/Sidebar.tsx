@@ -19,24 +19,24 @@ import { useCurrentUser, logout } from "@/lib/auth";
 import { useStore } from "@/lib/storage";
 import { settingsStore } from "@/lib/appStore";
 import { cn } from "@/lib/utils";
+import { ROLE_AR, can, type Capability } from "@/lib/permissions";
 
-type NavItem = { to: string; label: string; icon: typeof Coffee; adminOnly?: boolean };
+type NavItem = { to: string; label: string; icon: typeof Coffee; cap?: Capability };
 
+// العناصر بدون cap متاحة لكل مستخدم مسجّل، والأزرار داخلها محكومة بالصلاحيات
 const ITEMS: NavItem[] = [
   { to: "/dashboard", label: "لوحة التحكم", icon: LayoutDashboard },
   { to: "/sales", label: "المبيعات", icon: ShoppingCart },
-  { to: "/purchases", label: "المشتريات", icon: Package },
+  { to: "/purchases", label: "المشتريات", icon: Package, cap: "purchases.all" },
   { to: "/vouchers", label: "السندات", icon: Receipt },
-  { to: "/parties", label: "العملاء والموردين", icon: Users },
-  { to: "/inventory", label: "المخزون", icon: Boxes },
-  { to: "/journal", label: "اليومية", icon: BookOpen },
-  { to: "/reports", label: "التقارير", icon: BarChart3 },
-  { to: "/opening-balances", label: "الأرصدة الافتتاحية", icon: Wallet },
-  { to: "/chart-of-accounts", label: "دليل الحسابات", icon: ListTree },
-  { to: "/settings", label: "الإعدادات", icon: SettingsIcon, adminOnly: true },
+  { to: "/parties", label: "العملاء والموردين", icon: Users, cap: "parties.manage" },
+  { to: "/inventory", label: "المخزون", icon: Boxes, cap: "inventory.manage" },
+  { to: "/journal", label: "اليومية", icon: BookOpen, cap: "journal.read" },
+  { to: "/reports", label: "التقارير", icon: BarChart3, cap: "reports.view" },
+  { to: "/opening-balances", label: "الأرصدة الافتتاحية", icon: Wallet, cap: "opening.edit" },
+  { to: "/chart-of-accounts", label: "دليل الحسابات", icon: ListTree, cap: "chart.manage" },
+  { to: "/settings", label: "الإعدادات", icon: SettingsIcon, cap: "settings.manage" },
 ];
-
-import { ROLE_AR } from "@/lib/permissions";
 
 export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
@@ -44,7 +44,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
   const settings = useStore(settingsStore);
   const navigate = useNavigate();
 
-  const visible = ITEMS.filter((it) => !it.adminOnly || user?.role === "Admin");
+  const visible = ITEMS.filter((it) => !it.cap || can(user?.role, it.cap));
 
   const handleLogout = () => {
     logout();
