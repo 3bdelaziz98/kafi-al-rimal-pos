@@ -13,7 +13,9 @@ import {
   customersStore,
   suppliersStore,
 } from "@/lib/appStore";
-import { Card, PageHeader, Empty } from "@/components/common/PageHeader";
+import { Card, PageHeader, Empty, NoAccess } from "@/components/common/PageHeader";
+import { useCurrentUser } from "@/lib/auth";
+import { can } from "@/lib/permissions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -34,6 +36,7 @@ export const Route = createFileRoute("/_app/inventory")({
 });
 
 function InventoryPage() {
+  const user = useCurrentUser();
   const products = useStore(productsStore);
   const categories = useStore(categoriesStore);
   const settings = useStore(settingsStore);
@@ -44,6 +47,8 @@ function InventoryPage() {
   const [openNew, setOpenNew] = useState(false);
   const [catManage, setCatManage] = useState(false);
   const [movement, setMovement] = useState<Product | null>(null);
+
+  if (!can(user?.role, "inventory.manage")) return <NoAccess />;
 
   const filtered = products.filter((p) => {
     if (activeCat !== "all" && p.categoryId !== activeCat) return false;

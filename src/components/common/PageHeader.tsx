@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ShieldAlert } from "lucide-react";
 
 export function PageHeader({
   title,
@@ -32,6 +33,18 @@ export function Empty({ children }: { children: ReactNode }) {
   return (
     <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center text-sm text-muted-foreground">
       {children}
+    </div>
+  );
+}
+
+export function NoAccess() {
+  return (
+    <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-card/50 p-12 text-center">
+      <ShieldAlert className="h-10 w-10 text-cafe-danger/70" />
+      <p className="text-sm font-semibold text-foreground">ليس لديك صلاحية للوصول إلى هذه الصفحة</p>
+      <p className="text-xs text-muted-foreground">
+        تواصل مع مدير النظام إذا كنت بحاجة إلى هذه الصلاحية
+      </p>
     </div>
   );
 }

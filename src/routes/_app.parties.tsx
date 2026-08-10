@@ -4,7 +4,9 @@ import { Plus, Trash2, Search, Phone, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import { useStore } from "@/lib/storage";
 import { customersStore, suppliersStore, journalStore, syncDynamicAccounts } from "@/lib/appStore";
-import { Card, PageHeader, Empty } from "@/components/common/PageHeader";
+import { Card, PageHeader, Empty, NoAccess } from "@/components/common/PageHeader";
+import { useCurrentUser } from "@/lib/auth";
+import { can } from "@/lib/permissions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -24,6 +26,7 @@ export const Route = createFileRoute("/_app/parties")({
 });
 
 function PartiesPage() {
+  const user = useCurrentUser();
   const [tab, setTab] = useState<"customers" | "suppliers">("customers");
   const [search, setSearch] = useState("");
   const [openNew, setOpenNew] = useState(false);
@@ -31,6 +34,9 @@ function PartiesPage() {
 
   const customers = useStore(customersStore);
   const suppliers = useStore(suppliersStore);
+
+  if (!can(user?.role, "parties.manage")) return <NoAccess />;
+
   const list = tab === "customers" ? customers : suppliers;
   const filtered = list.filter(
     (p) => !search || p.name.includes(search) || p.phone.includes(search),

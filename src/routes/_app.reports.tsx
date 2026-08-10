@@ -9,7 +9,9 @@ import {
   journalStore,
   productsStore,
 } from "@/lib/appStore";
-import { Card, PageHeader, Empty } from "@/components/common/PageHeader";
+import { Card, PageHeader, Empty, NoAccess } from "@/components/common/PageHeader";
+import { useCurrentUser } from "@/lib/auth";
+import { can } from "@/lib/permissions";
 import { trialBalance, balanceSheet, incomeStatement, inventoryReport } from "@/lib/reportService";
 import { getAccountStatement, getBalance } from "@/lib/journalEngine";
 import { formatCurrency } from "@/lib/formatters";
@@ -32,8 +34,11 @@ const TABS = [
 type TabId = (typeof TABS)[number]["id"];
 
 function ReportsPage() {
+  const user = useCurrentUser();
   useStore(journalStore);
   const [tab, setTab] = useState<TabId>("trial");
+
+  if (!can(user?.role, "reports.view")) return <NoAccess />;
 
   return (
     <div>
