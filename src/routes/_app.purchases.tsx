@@ -4,7 +4,7 @@ import { Plus, Pencil, Trash2, Search } from "lucide-react";
 import { toast } from "sonner";
 import { useStore } from "@/lib/storage";
 import { purchasesStore, productsStore, suppliersStore, walletsStore } from "@/lib/appStore";
-import { Card, PageHeader, Empty } from "@/components/common/PageHeader";
+import { Card, PageHeader, Empty, NoAccess } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -37,9 +37,7 @@ function PurchasesPage() {
   const [detail, setDetail] = useState<PurchaseInvoice | null>(null);
   const [editFrom, setEditFrom] = useState<PurchaseInvoice | null>(null);
 
-  if (!can(user?.role, "purchases.all")) {
-    return <Empty>ليس لديك صلاحية للوصول إلى المشتريات</Empty>;
-  }
+  if (!can(user?.role, "purchases.all")) return <NoAccess />;
 
   const filtered = purchases
     .filter((p) => {

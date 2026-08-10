@@ -11,7 +11,7 @@ import {
   syncDynamicAccounts,
   accountsStore,
 } from "@/lib/appStore";
-import { Card, PageHeader, Empty } from "@/components/common/PageHeader";
+import { Card, PageHeader, NoAccess } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,7 +26,7 @@ import { uid, formatCurrency } from "@/lib/formatters";
 import { useCurrentUser } from "@/lib/auth";
 import { getBalance } from "@/lib/journalEngine";
 import type { Role, User, Wallet } from "@/lib/types";
-import { ROLE_AR } from "@/lib/permissions";
+import { ROLE_AR, can } from "@/lib/permissions";
 
 export const Route = createFileRoute("/_app/settings")({
   component: SettingsPage,
@@ -34,7 +34,7 @@ export const Route = createFileRoute("/_app/settings")({
 
 function SettingsPage() {
   const user = useCurrentUser();
-  if (user?.role !== "Admin") return <Empty>هذه الشاشة مخصصة للمدير</Empty>;
+  if (!can(user?.role, "settings.manage")) return <NoAccess />;
   return (
     <div>
       <PageHeader title="الإعدادات" />
