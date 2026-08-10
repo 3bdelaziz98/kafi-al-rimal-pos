@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
-import { Plus, Trash2, Pencil } from "lucide-react";
+import { useRef, useState } from "react";
+import { Plus, Trash2, Pencil, Download, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { useStore } from "@/lib/storage";
 import {
@@ -25,6 +25,7 @@ import {
 import { uid, formatCurrency } from "@/lib/formatters";
 import { useCurrentUser } from "@/lib/auth";
 import { getBalance } from "@/lib/journalEngine";
+import { downloadBackup, restoreBackup } from "@/lib/backup";
 import type { Role, User, Wallet } from "@/lib/types";
 import { ROLE_AR, can } from "@/lib/permissions";
 
@@ -42,7 +43,67 @@ function SettingsPage() {
       <UsersCard />
       <WalletsCard />
       <LowStockCard />
+      <BackupCard />
     </div>
+  );
+}
+
+function BackupCard() {
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const handleImport = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const raw = String(reader.result ?? "");
+      if (
+        !confirm(
+          "استيراد النسخة الاحتياطية سيستبدل كل البيانات الحالية (الفواتير، القيود، المنتجات…). هل أنت متأكد؟",
+        )
+      )
+        return;
+      const result = restoreBackup(raw);
+      if (result.ok) {
+        toast.success("تم استيراد النسخة الاحتياطية بنجاح");
+      } else {
+        toast.error(result.error);
+      }
+    };
+    reader.onerror = () => toast.error("تعذّرت قراءة الملف");
+    reader.readAsText(file);
+  };
+
+  return (
+    <Card className="mt-4">
+      <h3 className="mb-1 text-base font-semibold">النسخ الاحتياطي</h3>
+      <p className="mb-3 text-xs text-muted-foreground">
+        البيانات محفوظة على هذا الجهاز فقط. صدّر نسخة احتياطية بشكل دوري لحمايتها من الفقدان.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          onClick={() => {
+            downloadBackup();
+            toast.success("تم تنزيل النسخة الاحتياطية");
+          }}
+          className="bg-cafe-gold text-cafe-ink hover:bg-cafe-gold-light"
+        >
+          <Download className="ms-1 h-4 w-4" /> تصدير نسخة احتياطية
+        </Button>
+        <Button variant="outline" onClick={() => fileRef.current?.click()}>
+          <Upload className="ms-1 h-4 w-4" /> استيراد نسخة احتياطية
+        </Button>
+        <input
+          ref={fileRef}
+          type="file"
+          accept="application/json,.json"
+          className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) handleImport(f);
+            e.target.value = "";
+          }}
+        />
+      </div>
+    </Card>
   );
 }
 
