@@ -163,13 +163,14 @@ export const SEED_ACCOUNTS: Account[] = [
     system: true,
   },
   {
+    // posting account (not a parent): sale entries debit COGS directly,
+    // and parent accounts are excluded from the trial balance and income statement
     id: "5000",
     code: "5000",
     nameAr: "تكلفة البضاعة المباعة",
     type: "expense",
     normalBalance: "debit",
     parentId: null,
-    isParent: true,
     system: true,
   },
   {
