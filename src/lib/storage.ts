@@ -1,6 +1,20 @@
 import { useSyncExternalStore } from "react";
+import { toast } from "sonner";
 
 type Listener = () => void;
+
+// throttle the warning so a burst of failing writes doesn't flood the UI
+let lastSaveErrorAt = 0;
+function notifySaveFailure(key: string) {
+  const now = Date.now();
+  if (now - lastSaveErrorAt < 5000) return;
+  lastSaveErrorAt = now;
+  console.error(`فشل حفظ البيانات في localStorage (${key})`);
+  toast.error("تعذّر حفظ البيانات على هذا الجهاز", {
+    description: "قد تكون مساحة التخزين ممتلئة. صدّر نسخة احتياطية فوراً من الإعدادات.",
+    duration: 8000,
+  });
+}
 
 export interface Store<T> {
   get: () => T;
@@ -27,7 +41,7 @@ export function createStore<T>(key: string, initial: T): Store<T> {
       try {
         localStorage.setItem(key, JSON.stringify(state));
       } catch {
-        /* ignore */
+        notifySaveFailure(key);
       }
     }
   };
