@@ -18,8 +18,7 @@ export default defineTool({
   handler: ({ type, search }) => {
     const q = search?.trim();
     const rows = SEED_ACCOUNTS.filter(
-      (a) =>
-        (!type || a.type === type) && (!q || a.nameAr.includes(q) || a.code.includes(q)),
+      (a) => (!type || a.type === type) && (!q || a.nameAr.includes(q) || a.code.includes(q)),
     ).map((a) => ({
       code: a.code,
       nameAr: a.nameAr,

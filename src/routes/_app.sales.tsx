@@ -25,6 +25,7 @@ import {
 import { formatCurrency, todayDDMMYYYY, uid } from "@/lib/formatters";
 import { useCurrentUser } from "@/lib/auth";
 import { can } from "@/lib/permissions";
+import { getErrorMessage } from "@/lib/errors";
 import { postSaleEntry, getStockQty, deleteEntry, nextReference } from "@/lib/journalEngine";
 import type { InvoiceItem, PaymentType, SalesInvoice } from "@/lib/types";
 
@@ -431,8 +432,8 @@ function NewSaleDialog({ onClose, prefill }: { onClose: () => void; prefill?: Sa
         prefill ? `تم تعديل الفاتورة ${je.reference}` : `تم حفظ الفاتورة ${je.reference}`,
       );
       onClose();
-    } catch (e: any) {
-      toast.error(e.message || "فشل الحفظ");
+    } catch (e) {
+      toast.error(getErrorMessage(e, "فشل الحفظ"));
     }
   };
 

@@ -24,6 +24,7 @@ import {
 import { formatCurrency, todayDDMMYYYY } from "@/lib/formatters";
 import { useCurrentUser } from "@/lib/auth";
 import { can } from "@/lib/permissions";
+import { getErrorMessage } from "@/lib/errors";
 import { postOpeningBalances } from "@/lib/journalEngine";
 
 export const Route = createFileRoute("/_app/opening-balances")({
@@ -89,8 +90,8 @@ function OpeningBalancesPage() {
       }
       settingsStore.set((s) => ({ ...s, openingBalancesLocked: true }));
       toast.success("تم حفظ الأرصدة الافتتاحية");
-    } catch (e: any) {
-      toast.error(e.message);
+    } catch (e) {
+      toast.error(getErrorMessage(e, "فشل حفظ الأرصدة الافتتاحية"));
     }
   };
 

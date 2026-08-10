@@ -51,6 +51,17 @@ export const currentUserStore = createStore<{ userId: string | null }>(K("sessio
   if (missing.length > 0) productsStore.set([...existing, ...missing]);
 })();
 
+// Migration: COGS (5000) must be a posting account. Older seeds marked it as a
+// parent, which excluded its entries from the trial balance and income statement.
+(() => {
+  const accounts = accountsStore.get();
+  const cogs = accounts.find((a) => a.id === "5000");
+  const hasChildren = accounts.some((a) => a.parentId === "5000");
+  if (cogs?.isParent && !hasChildren) {
+    accountsStore.set(accounts.map((a) => (a.id === "5000" ? { ...a, isParent: false } : a)));
+  }
+})();
+
 /** Ensures dynamic accounts exist for customers/suppliers/wallets. */
 export function syncDynamicAccounts() {
   const accounts = accountsStore.get();
@@ -94,9 +105,7 @@ export function syncDynamicAccounts() {
   }
 
   if (additions.length === 0 && renames.size === 0) return;
-  const next = accounts.map((a) =>
-    renames.has(a.id) ? { ...a, nameAr: renames.get(a.id)! } : a,
-  );
+  const next = accounts.map((a) => (renames.has(a.id) ? { ...a, nameAr: renames.get(a.id)! } : a));
   if (additions.length > 0) next.push(...additions);
   accountsStore.set(next);
 }
