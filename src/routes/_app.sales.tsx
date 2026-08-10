@@ -427,7 +427,9 @@ function NewSaleDialog({ onClose, prefill }: { onClose: () => void; prefill?: Sa
       // atomic swap: the original entry/invoice are removed only after the new ones were created
       if (prefill) deleteEntry(prefill.journalEntryId);
       salesStore.set((p) => [...p.filter((x) => x.id !== invoiceId), inv]);
-      toast.success(prefill ? `تم تعديل الفاتورة ${je.reference}` : `تم حفظ الفاتورة ${je.reference}`);
+      toast.success(
+        prefill ? `تم تعديل الفاتورة ${je.reference}` : `تم حفظ الفاتورة ${je.reference}`,
+      );
       onClose();
     } catch (e: any) {
       toast.error(e.message || "فشل الحفظ");
