@@ -103,7 +103,12 @@ describe("nextReference", () => {
   });
 
   it("لا يكرر المرجع بعد حذف قيد من المنتصف", () => {
-    const e1 = createEntry({ date: DATE, source: "sale", description: "أ", lines: balancedLines() });
+    const e1 = createEntry({
+      date: DATE,
+      source: "sale",
+      description: "أ",
+      lines: balancedLines(),
+    });
     createEntry({ date: DATE, source: "sale", description: "ب", lines: balancedLines() });
     deleteEntry(e1.id); // بقي قيد مرجعه 1503-2
     expect(nextReference("sale", DATE)).toBe("1503-3");

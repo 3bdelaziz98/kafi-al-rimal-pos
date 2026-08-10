@@ -21,6 +21,7 @@ import { createEntry, deleteEntry, validateJournalEntry } from "@/lib/journalEng
 import { filterByDateRange } from "@/lib/reportService";
 import { useCurrentUser } from "@/lib/auth";
 import { can } from "@/lib/permissions";
+import { getErrorMessage } from "@/lib/errors";
 import type { JournalLine, JournalSource } from "@/lib/types";
 
 export const Route = createFileRoute("/_app/journal")({
@@ -99,7 +100,7 @@ function JournalPage() {
             <Label className="text-xs">النوع</Label>
             <select
               value={type}
-              onChange={(e) => setType(e.target.value as any)}
+              onChange={(e) => setType(e.target.value as "all" | JournalSource)}
               className="mt-1 w-full rounded-md border border-input bg-background p-2 text-sm"
             >
               <option value="all">كل الأنواع</option>
@@ -258,8 +259,8 @@ function ManualEntryDialog({ onClose }: { onClose: () => void }) {
       createEntry({ date: fromISODate(date), source: "manual", description, lines });
       toast.success("تم حفظ القيد");
       onClose();
-    } catch (e: any) {
-      toast.error(e.message);
+    } catch (e) {
+      toast.error(getErrorMessage(e, "فشل حفظ القيد"));
     }
   };
 

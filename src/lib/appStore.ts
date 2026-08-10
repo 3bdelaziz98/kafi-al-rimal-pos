@@ -105,9 +105,7 @@ export function syncDynamicAccounts() {
   }
 
   if (additions.length === 0 && renames.size === 0) return;
-  const next = accounts.map((a) =>
-    renames.has(a.id) ? { ...a, nameAr: renames.get(a.id)! } : a,
-  );
+  const next = accounts.map((a) => (renames.has(a.id) ? { ...a, nameAr: renames.get(a.id)! } : a));
   if (additions.length > 0) next.push(...additions);
   accountsStore.set(next);
 }

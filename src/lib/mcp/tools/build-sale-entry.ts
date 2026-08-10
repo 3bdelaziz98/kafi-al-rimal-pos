@@ -21,8 +21,7 @@ export default defineTool({
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: ({ items }) => {
     if (items.length === 0) throw new ToolError("لا توجد أصناف في الفاتورة.");
-    const nameOf = (code: string) =>
-      SEED_ACCOUNTS.find((a) => a.code === code)?.nameAr ?? code;
+    const nameOf = (code: string) => SEED_ACCOUNTS.find((a) => a.code === code)?.nameAr ?? code;
 
     let revenue = 0;
     let cogs = 0;
@@ -37,10 +36,30 @@ export default defineTool({
 
     const r2 = (n: number) => Number(n.toFixed(2));
     const lines = [
-      { accountCode: ACCOUNT_CODES.SALES_CASH, accountName: nameOf(ACCOUNT_CODES.SALES_CASH), debit: r2(revenue), credit: 0 },
-      { accountCode: ACCOUNT_CODES.SALES_REV, accountName: nameOf(ACCOUNT_CODES.SALES_REV), debit: 0, credit: r2(revenue) },
-      { accountCode: ACCOUNT_CODES.COGS, accountName: nameOf(ACCOUNT_CODES.COGS), debit: r2(cogs), credit: 0 },
-      { accountCode: ACCOUNT_CODES.INVENTORY, accountName: nameOf(ACCOUNT_CODES.INVENTORY), debit: 0, credit: r2(cogs) },
+      {
+        accountCode: ACCOUNT_CODES.SALES_CASH,
+        accountName: nameOf(ACCOUNT_CODES.SALES_CASH),
+        debit: r2(revenue),
+        credit: 0,
+      },
+      {
+        accountCode: ACCOUNT_CODES.SALES_REV,
+        accountName: nameOf(ACCOUNT_CODES.SALES_REV),
+        debit: 0,
+        credit: r2(revenue),
+      },
+      {
+        accountCode: ACCOUNT_CODES.COGS,
+        accountName: nameOf(ACCOUNT_CODES.COGS),
+        debit: r2(cogs),
+        credit: 0,
+      },
+      {
+        accountCode: ACCOUNT_CODES.INVENTORY,
+        accountName: nameOf(ACCOUNT_CODES.INVENTORY),
+        debit: 0,
+        credit: r2(cogs),
+      },
     ];
 
     const result = {

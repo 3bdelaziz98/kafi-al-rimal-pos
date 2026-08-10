@@ -25,6 +25,7 @@ import {
 import { formatCurrency, todayDDMMYYYY, uid } from "@/lib/formatters";
 import { useCurrentUser } from "@/lib/auth";
 import { can } from "@/lib/permissions";
+import { getErrorMessage } from "@/lib/errors";
 import { createEntry, deleteEntry, nextReference } from "@/lib/journalEngine";
 import type { Voucher, VoucherType, JournalLine } from "@/lib/types";
 
@@ -109,7 +110,7 @@ function VouchersPage() {
           ).map(([k, l]) => (
             <button
               key={k}
-              onClick={() => setTab(k as any)}
+              onClick={() => setTab(k)}
               className={`rounded-full px-3 py-1.5 text-xs ${tab === k ? "bg-cafe-gold text-cafe-ink" : "bg-muted text-muted-foreground"}`}
             >
               {l}
@@ -274,8 +275,8 @@ function NewVoucherDialog({ onClose }: { onClose: () => void }) {
       vouchersStore.set((p) => [...p, voucher]);
       toast.success(`تم حفظ السند ${je.reference}`);
       onClose();
-    } catch (e: any) {
-      toast.error(e.message);
+    } catch (e) {
+      toast.error(getErrorMessage(e, "فشل حفظ السند"));
     }
   };
 

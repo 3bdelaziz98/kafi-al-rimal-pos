@@ -33,7 +33,8 @@ export default defineTool({
       totalDebit += debit;
       totalCredit += credit;
       if (debit < 0 || credit < 0) errors.push(`السطر ${i + 1}: لا يُسمح بمبالغ سالبة.`);
-      if (debit > 0 && credit > 0) errors.push(`السطر ${i + 1}: لا يمكن أن يكون مديناً ودائناً معاً.`);
+      if (debit > 0 && credit > 0)
+        errors.push(`السطر ${i + 1}: لا يمكن أن يكون مديناً ودائناً معاً.`);
       if (debit === 0 && credit === 0) errors.push(`السطر ${i + 1}: المبلغ صفر.`);
       if (!known.has(l.accountCode))
         errors.push(`السطر ${i + 1}: الحساب ${l.accountCode} غير موجود في الدليل الافتراضي.`);

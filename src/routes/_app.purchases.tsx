@@ -19,6 +19,7 @@ import {
 import { formatCurrency, todayDDMMYYYY, uid } from "@/lib/formatters";
 import { useCurrentUser } from "@/lib/auth";
 import { can } from "@/lib/permissions";
+import { getErrorMessage } from "@/lib/errors";
 import { postPurchaseEntry, deleteEntry, nextReference } from "@/lib/journalEngine";
 import type { InvoiceItem, PaymentType, PurchaseInvoice } from "@/lib/types";
 
@@ -359,8 +360,8 @@ function NewPurchaseDialog({
       purchasesStore.set((prev) => [...prev.filter((x) => x.id !== invoiceId), inv]);
       toast.success(prefill ? `تم تعديل ${je.reference}` : `تم حفظ ${je.reference}`);
       onClose();
-    } catch (e: any) {
-      toast.error(e.message);
+    } catch (e) {
+      toast.error(getErrorMessage(e, "فشل الحفظ"));
     }
   };
 
