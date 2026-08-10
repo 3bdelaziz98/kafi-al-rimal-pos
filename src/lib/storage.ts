@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { toast } from "sonner";
 
 type Listener = () => void;
 
@@ -27,7 +28,12 @@ export function createStore<T>(key: string, initial: T): Store<T> {
       try {
         localStorage.setItem(key, JSON.stringify(state));
       } catch {
-        /* ignore */
+        // id ثابت حتى لا تتكرر الرسالة مع كل محاولة حفظ فاشلة
+        toast.error("تعذّر حفظ البيانات محلياً — قد تكون مساحة التخزين ممتلئة", {
+          id: "storage-save-error",
+          description: "صدّر نسخة احتياطية من صفحة الإعدادات فوراً لتجنّب فقدان البيانات",
+          duration: 10000,
+        });
       }
     }
   };
