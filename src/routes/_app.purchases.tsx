@@ -3,8 +3,14 @@ import { useMemo, useState } from "react";
 import { Plus, Pencil, Trash2, Search } from "lucide-react";
 import { toast } from "sonner";
 import { useStore } from "@/lib/storage";
-import { purchasesStore, productsStore, suppliersStore, walletsStore } from "@/lib/appStore";
-import { Card, PageHeader, Empty } from "@/components/common/PageHeader";
+import {
+  purchasesStore,
+  productsStore,
+  suppliersStore,
+  walletsStore,
+  journalStore,
+} from "@/lib/appStore";
+import { Card, PageHeader, Empty, NoAccess } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -37,9 +43,7 @@ function PurchasesPage() {
   const [detail, setDetail] = useState<PurchaseInvoice | null>(null);
   const [editFrom, setEditFrom] = useState<PurchaseInvoice | null>(null);
 
-  if (!can(user?.role, "purchases.all")) {
-    return <Empty>ليس لديك صلاحية للوصول إلى المشتريات</Empty>;
-  }
+  if (!can(user?.role, "purchases.all")) return <NoAccess />;
 
   const filtered = purchases
     .filter((p) => {
@@ -59,8 +63,7 @@ function PurchasesPage() {
   };
 
   const handleEdit = (p: PurchaseInvoice) => {
-    deleteEntry(p.journalEntryId);
-    purchasesStore.set((prev) => prev.filter((x) => x.id !== p.id));
+    // لا نحذف شيئاً هنا — الاستبدال يتم ذرّياً عند الحفظ داخل النموذج
     setDetail(null);
     setEditFrom(p);
   };
@@ -290,7 +293,12 @@ function NewPurchaseDialog({
   const [cashAmount, setCashAmount] = useState(prefill?.cashAmount ?? 0);
 
   const today = todayDDMMYYYY();
-  const reference = useMemo(() => nextReference("purchase", today), [today]);
+  // عند التعديل نحافظ على تاريخ الفاتورة الأصلي ورقمها المعروض
+  const date = prefill?.date ?? today;
+  const reference = useMemo(
+    () => prefill?.reference ?? nextReference("purchase", today),
+    [prefill, today],
+  );
   const subtotal = items.reduce((s, i) => s + i.qty * i.cost, 0);
   const total = Math.max(0, subtotal - discount);
   const creditAmount = Math.max(0, total - cashAmount);
@@ -313,16 +321,27 @@ function NewPurchaseDialog({
       toast.error("اختر المورد");
       return;
     }
-    const supplier = suppliers.find((s) => s.id === supplierId)!;
-    const wallet = wallets.find((w) => w.id === walletId)!;
+    const supplier = suppliers.find((s) => s.id === supplierId);
+    if (!supplier) {
+      toast.error("اختر المورد");
+      return;
+    }
+    const wallet = wallets.find((w) => w.id === walletId);
     if (!wallet && paymentType !== "credit") {
       toast.error("اختر الصندوق");
       return;
     }
+    // لقطة للحالة قبل أي حذف حتى نستعيدها إذا فشل الحفظ (استبدال ذرّي)
+    const journalBackup = journalStore.get();
+    const purchasesBackup = purchasesStore.get();
     try {
-      const invoiceId = uid("pur-");
+      if (prefill) {
+        deleteEntry(prefill.journalEntryId);
+        purchasesStore.set((prev) => prev.filter((x) => x.id !== prefill.id));
+      }
+      const invoiceId = prefill?.id ?? uid("pur-");
       const je = postPurchaseEntry({
-        date: today,
+        date,
         total,
         paymentType,
         cashAmount: paymentType === "cash" ? total : paymentType === "mixed" ? cashAmount : 0,
@@ -341,7 +360,7 @@ function NewPurchaseDialog({
       const inv: PurchaseInvoice = {
         id: invoiceId,
         reference: je.reference,
-        date: today,
+        date,
         supplierId,
         walletId,
         items,
@@ -354,10 +373,12 @@ function NewPurchaseDialog({
         journalEntryId: je.id,
       };
       purchasesStore.set((prev) => [...prev, inv]);
-      toast.success(`تم حفظ ${je.reference}`);
+      toast.success(prefill ? `تم تعديل ${je.reference}` : `تم حفظ ${je.reference}`);
       onClose();
-    } catch (e: any) {
-      toast.error(e.message);
+    } catch (e) {
+      journalStore.set(journalBackup);
+      purchasesStore.set(purchasesBackup);
+      toast.error(e instanceof Error ? e.message : "فشل الحفظ");
     }
   };
 
@@ -365,7 +386,7 @@ function NewPurchaseDialog({
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-2xl max-h-[92vh] overflow-y-auto" dir="rtl">
         <DialogHeader>
-          <DialogTitle>فاتورة شراء جديدة</DialogTitle>
+          <DialogTitle>{prefill ? "تعديل فاتورة شراء" : "فاتورة شراء جديدة"}</DialogTitle>
           <DialogDescription className="font-mono text-xs">رقم: {reference}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
@@ -517,7 +538,7 @@ function NewPurchaseDialog({
             إلغاء
           </Button>
           <Button onClick={onSave} className="bg-cafe-gold text-cafe-ink hover:bg-cafe-gold-light">
-            حفظ — {formatCurrency(total)}
+            {prefill ? "حفظ التعديل" : "حفظ"} — {formatCurrency(total)}
           </Button>
         </DialogFooter>
       </DialogContent>
