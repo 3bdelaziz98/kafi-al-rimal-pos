@@ -62,9 +62,7 @@ function SalesPage() {
   };
 
   const handleEdit = (s: SalesInvoice) => {
-    // delete original then reopen form prefilled
-    deleteEntry(s.journalEntryId);
-    salesStore.set((p) => p.filter((x) => x.id !== s.id));
+    // open the form prefilled; the original invoice is only replaced after a successful save
     setDetail(null);
     setEditFrom(s);
   };
@@ -321,8 +319,11 @@ function NewSaleDialog({ onClose, prefill }: { onClose: () => void; prefill?: Sa
   );
   const [catManageOpen, setCatManageOpen] = useState(false);
 
-  const today = todayDDMMYYYY();
-  const reference = useMemo(() => nextReference("sale", today), [today]);
+  const date = prefill?.date ?? todayDDMMYYYY();
+  const reference = useMemo(
+    () => prefill?.reference ?? nextReference("sale", date),
+    [prefill, date],
+  );
 
   const filteredProducts =
     activeCat === "all" ? products : products.filter((p) => p.categoryId === activeCat);
@@ -366,7 +367,9 @@ function NewSaleDialog({ onClose, prefill }: { onClose: () => void; prefill?: Sa
       return;
     }
     for (const i of cart) {
-      const available = getStockQty(i.productId);
+      // when editing, the original invoice quantities are still deducted from stock — add them back
+      const reserved = prefill?.items.find((x) => x.productId === i.productId)?.qty ?? 0;
+      const available = getStockQty(i.productId) + reserved;
       if (i.qty > available) {
         const name = products.find((p) => p.id === i.productId)?.name;
         toast.error(`المخزون غير كافٍ لـ ${name}`);
@@ -390,10 +393,10 @@ function NewSaleDialog({ onClose, prefill }: { onClose: () => void; prefill?: Sa
     }
 
     try {
-      const invoiceId = uid("inv-");
+      const invoiceId = prefill?.id ?? uid("inv-");
       const desc = `فاتورة بيع ${reference}${customer ? ` - ${customer.name}` : ""}`;
       const je = postSaleEntry({
-        date: today,
+        date,
         total,
         totalCost,
         paymentType,
@@ -403,11 +406,12 @@ function NewSaleDialog({ onClose, prefill }: { onClose: () => void; prefill?: Sa
         walletAccountId: wallet.accountId,
         description: desc,
         sourceId: invoiceId,
+        reference: prefill?.reference,
       });
       const inv: SalesInvoice = {
         id: invoiceId,
         reference: je.reference,
-        date: today,
+        date,
         items: cart,
         discount,
         subtotal,
@@ -420,8 +424,12 @@ function NewSaleDialog({ onClose, prefill }: { onClose: () => void; prefill?: Sa
         tableNo: tableNo ? Number(tableNo) : undefined,
         journalEntryId: je.id,
       };
-      salesStore.set((p) => [...p, inv]);
-      toast.success(`تم حفظ الفاتورة ${je.reference}`);
+      // atomic swap: the original entry/invoice are removed only after the new ones were created
+      if (prefill) deleteEntry(prefill.journalEntryId);
+      salesStore.set((p) => [...p.filter((x) => x.id !== invoiceId), inv]);
+      toast.success(
+        prefill ? `تم تعديل الفاتورة ${je.reference}` : `تم حفظ الفاتورة ${je.reference}`,
+      );
       onClose();
     } catch (e: any) {
       toast.error(e.message || "فشل الحفظ");
@@ -432,7 +440,7 @@ function NewSaleDialog({ onClose, prefill }: { onClose: () => void; prefill?: Sa
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-3xl max-h-[92vh] overflow-y-auto" dir="rtl">
         <DialogHeader>
-          <DialogTitle>فاتورة بيع جديدة</DialogTitle>
+          <DialogTitle>{prefill ? "تعديل فاتورة بيع" : "فاتورة بيع جديدة"}</DialogTitle>
           <DialogDescription className="font-mono text-xs">رقم: {reference}</DialogDescription>
         </DialogHeader>
 
@@ -639,7 +647,7 @@ function NewSaleDialog({ onClose, prefill }: { onClose: () => void; prefill?: Sa
             disabled={cart.length === 0}
             className="bg-cafe-gold text-cafe-ink hover:bg-cafe-gold-light disabled:opacity-50"
           >
-            تأكيد البيع — {formatCurrency(total)}
+            {prefill ? "حفظ التعديل" : "تأكيد البيع"} — {formatCurrency(total)}
           </Button>
         </DialogFooter>
 

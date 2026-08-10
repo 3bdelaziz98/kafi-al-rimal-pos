@@ -5,7 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { useStore } from "@/lib/storage";
 import { journalStore, accountsStore } from "@/lib/appStore";
-import { Card, PageHeader, Empty } from "@/components/common/PageHeader";
+import { Card, PageHeader, Empty, NoAccess } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -65,7 +65,7 @@ function JournalPage() {
     return [...res].sort((a, b) => b.createdAt - a.createdAt);
   }, [entries, dateFrom, dateTo, type, accountFilter]);
 
-  if (!can(user?.role, "journal.read")) return <Empty>لا توجد صلاحية</Empty>;
+  if (!can(user?.role, "journal.read")) return <NoAccess />;
 
   const canWrite = can(user?.role, "journal.write");
 

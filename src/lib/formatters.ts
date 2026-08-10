@@ -1,10 +1,22 @@
+import { settingsStore } from "./appStore";
+
+const CURRENCY_SYMBOLS: Record<string, string> = {
+  ILS: "₪",
+  USD: "$",
+  JOD: "د.أ",
+};
+
 export function formatCurrency(n: number): string {
   const v = Number.isFinite(n) ? n : 0;
+  const currency = settingsStore.get().currency;
+  const symbol = CURRENCY_SYMBOLS[currency] ?? currency;
+  // multi-letter symbols (e.g. د.أ) read better with a separating space
+  const sep = symbol.length > 1 ? " " : "";
   const sign = v < 0 ? "-" : "";
   const abs = Math.abs(v);
   const parts = abs.toFixed(2).split(".");
   parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  return `${sign}₪${parts.join(".")}`;
+  return `${sign}${symbol}${sep}${parts.join(".")}`;
 }
 
 export function formatNumber(n: number, decimals = 2): string {
@@ -47,5 +59,8 @@ export function ddmmFromDate(s: string): string {
 }
 
 export function uid(prefix = ""): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return `${prefix}${crypto.randomUUID()}`;
+  }
   return `${prefix}${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }

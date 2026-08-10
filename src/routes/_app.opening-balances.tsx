@@ -10,7 +10,7 @@ import {
   suppliersStore,
   productsStore,
 } from "@/lib/appStore";
-import { Card, PageHeader } from "@/components/common/PageHeader";
+import { Card, PageHeader, NoAccess } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -49,9 +49,7 @@ function OpeningBalancesPage() {
     [],
   );
 
-  if (!can(user?.role, "opening.edit")) {
-    return <p className="text-sm text-muted-foreground">لا توجد صلاحية.</p>;
-  }
+  if (!can(user?.role, "opening.edit")) return <NoAccess />;
 
   const assetTotal =
     capital * 0 +

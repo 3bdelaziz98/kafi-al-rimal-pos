@@ -101,11 +101,6 @@ export const SEED_USERS: User[] = [
   { id: "u-view", name: "المشاهد", email: "viewer@cafe.ps", password: "view123", role: "Viewer" },
 ];
 
-function todayDDMMYYYY(): string {
-  const d = new Date();
-  return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
-}
-
 export const SEED_SETTINGS: Settings = {
   cafeName: "كافي الرمال",
   currency: "ILS",
@@ -113,5 +108,3 @@ export const SEED_SETTINGS: Settings = {
   lowStockThreshold: 5,
   openingBalancesLocked: false,
 };
-
-export const _today = todayDDMMYYYY;

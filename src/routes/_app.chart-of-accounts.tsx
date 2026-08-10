@@ -4,7 +4,7 @@ import { Plus, Search, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useStore } from "@/lib/storage";
 import { accountsStore, journalStore } from "@/lib/appStore";
-import { Card, PageHeader, Empty } from "@/components/common/PageHeader";
+import { Card, PageHeader, Empty, NoAccess } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -43,9 +43,7 @@ function ChartPage() {
   const [edit, setEdit] = useState<Account | null>(null);
   const [view, setView] = useState<Account | null>(null);
 
-  if (!can(user?.role, "chart.manage") && user?.role !== "Admin") {
-    return <Empty>هذه الشاشة مخصصة للمدير</Empty>;
-  }
+  if (!can(user?.role, "chart.manage")) return <NoAccess />;
 
   const filtered = accounts
     .filter(
