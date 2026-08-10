@@ -94,7 +94,9 @@ describe("saveSale — تعديل", () => {
 
   it("فحص المخزون أثناء التعديل يعيد كميات الفاتورة الأصلية للمتاح", () => {
     // بيع كامل المخزون (100)
-    const first = saveSale(cashDraft({ items: [{ productId: "p1", qty: 100, price: 15, cost: 5 }] }));
+    const first = saveSale(
+      cashDraft({ items: [{ productId: "p1", qty: 100, price: 15, cost: 5 }] }),
+    );
     if (!first.ok) throw new Error("فشل الإعداد");
     expect(getStockQty("p1")).toBe(0);
     // تعديل نفس الفاتورة إلى 80 يجب أن يُقبل رغم أن المتاح صفر

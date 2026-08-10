@@ -73,7 +73,12 @@ export function InventoryPage() {
               {c.name}
             </button>
           ))}
-          <SearchInput value={search} onChange={setSearch} placeholder="ابحث" className="ms-auto w-52" />
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder="ابحث"
+            className="ms-auto w-52"
+          />
         </div>
         <div className="mb-3 text-xs text-muted-foreground">
           حد التنبيه: <span className="font-semibold text-cafe-gold">{lowStockThreshold}</span> —

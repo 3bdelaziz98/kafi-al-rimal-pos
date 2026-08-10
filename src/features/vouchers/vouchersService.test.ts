@@ -72,7 +72,9 @@ describe("saveVoucher", () => {
   });
 
   it("يرفض مبلغاً صفرياً وتحويلاً لنفس المحفظة وقبضاً بدون عميل — دون أي أثر", () => {
-    expect(saveVoucher({ type: "receipt", amount: 0, partyId: "c1", walletId: "w-cash", notes: "" }).ok).toBe(false);
+    expect(
+      saveVoucher({ type: "receipt", amount: 0, partyId: "c1", walletId: "w-cash", notes: "" }).ok,
+    ).toBe(false);
     expect(
       saveVoucher({
         type: "transfer",

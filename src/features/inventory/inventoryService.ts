@@ -103,7 +103,9 @@ export function getProductMovements(product: Product): MovementRow[] {
 
   const customers = customersStore.get();
   for (const s of salesStore.get()) {
-    const qty = s.items.filter((i) => i.productId === product.id).reduce((sum, i) => sum + i.qty, 0);
+    const qty = s.items
+      .filter((i) => i.productId === product.id)
+      .reduce((sum, i) => sum + i.qty, 0);
     if (qty > 0) {
       rows.push({
         date: s.date,
