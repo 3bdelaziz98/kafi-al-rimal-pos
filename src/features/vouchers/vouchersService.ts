@@ -7,7 +7,8 @@ import {
 } from "@/lib/appStore";
 import { createEntry, deleteEntry } from "@/lib/journalEngine";
 import { ACCOUNT_CODES } from "@/data/accounts";
-import { uid, todayDDMMYYYY } from "@/lib/formatters";
+import { uid, todayISO } from "@/lib/formatters";
+import { voucherDraftSchema, firstIssueMessage } from "@/lib/schemas";
 import type { JournalLine, Voucher, VoucherType } from "@/lib/types";
 
 /** طبقة الوصول لبيانات السندات — تُستبدل بـ API لاحقاً دون تغيير المكونات. */
@@ -34,7 +35,9 @@ export interface VoucherDraft {
 export type SaveVoucherResult = { ok: true; voucher: Voucher } | { ok: false; error: string };
 
 export function saveVoucher(draft: VoucherDraft): SaveVoucherResult {
-  if (draft.amount <= 0) return { ok: false, error: "أدخل المبلغ" };
+  // التحقق البنيوي وقواعد العمل المستقلة — نفس المخطط سيتحقق على الخادم لاحقاً
+  const parsed = voucherDraftSchema.safeParse(draft);
+  if (!parsed.success) return { ok: false, error: firstIssueMessage(parsed.error) };
 
   const wallets = walletsStore.get();
   const lines: JournalLine[] = [];
@@ -42,7 +45,7 @@ export function saveVoucher(draft: VoucherDraft): SaveVoucherResult {
   const voucher: Voucher = {
     id: uid("vch-"),
     reference: "",
-    date: todayDDMMYYYY(),
+    date: todayISO(),
     type: draft.type,
     amount: draft.amount,
     notes: draft.notes,

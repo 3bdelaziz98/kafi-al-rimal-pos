@@ -104,7 +104,7 @@ export const SEED_USERS: User[] = [
 export const SEED_SETTINGS: Settings = {
   cafeName: "كافي الرمال",
   currency: "ILS",
-  fiscalStart: `01/01/${new Date().getFullYear()}`,
+  fiscalStart: `${new Date().getFullYear()}-01-01`,
   lowStockThreshold: 5,
   openingBalancesLocked: false,
 };

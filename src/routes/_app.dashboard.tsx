@@ -11,7 +11,7 @@ import {
 import { getBalance, getStockQty } from "@/lib/journalEngine";
 import { incomeStatement } from "@/lib/reportService";
 import { ACCOUNT_CODES } from "@/data/accounts";
-import { formatCurrency, todayDDMMYYYY } from "@/lib/formatters";
+import { formatCurrency, formatDate, todayISO } from "@/lib/formatters";
 import { PageHeader, Card } from "@/components/common/PageHeader";
 import {
   TrendingUp,
@@ -34,7 +34,7 @@ function Dashboard() {
   useStore(customersStore);
   useStore(suppliersStore);
 
-  const today = todayDDMMYYYY();
+  const today = todayISO();
   const todaySales = entries
     .filter((e) => e.source === "sale" && e.date === today)
     .reduce(
@@ -65,7 +65,7 @@ function Dashboard() {
 
   return (
     <div>
-      <PageHeader title="لوحة التحكم" subtitle={`اليوم: ${today}`} />
+      <PageHeader title="لوحة التحكم" subtitle={`اليوم: ${formatDate(today)}`} />
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
         <StatCard
@@ -173,7 +173,7 @@ function Dashboard() {
                   const t = TYPE_LABEL[e.source];
                   return (
                     <tr key={e.id} className="border-b border-border/60">
-                      <td className="py-2 px-2">{e.date}</td>
+                      <td className="py-2 px-2">{formatDate(e.date)}</td>
                       <td className="py-2 px-2">
                         <span className={`rounded-md px-2 py-0.5 text-xs ${t.color}`}>
                           {t.label}

@@ -6,3 +6,8 @@ pnpm-lock.yaml
 package-lock.json
 bun.lock
 routeTree.gen.ts
+# ملفات يعيد توليدها ملحق Lovable MCP تلقائياً — لا تُنسَّق يدوياً
+src/routes/mcp.ts
+src/routes/[.mcp]
+src/routes/[.well-known]
+src/lib/mcp

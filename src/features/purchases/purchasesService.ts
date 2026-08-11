@@ -1,6 +1,7 @@
 import { purchasesStore, suppliersStore, walletsStore, productsStore } from "@/lib/appStore";
 import { postPurchaseEntry, deleteEntry, nextReference } from "@/lib/journalEngine";
-import { uid, todayDDMMYYYY } from "@/lib/formatters";
+import { uid, todayISO } from "@/lib/formatters";
+import { purchaseDraftSchema, firstIssueMessage } from "@/lib/schemas";
 import type { InvoiceItem, PaymentType, PurchaseInvoice } from "@/lib/types";
 
 /** طبقة الوصول لبيانات المشتريات — تُستبدل بـ API لاحقاً دون تغيير المكونات. */
@@ -41,8 +42,9 @@ export type SavePurchaseResult =
   | { ok: false; error: string };
 
 export function savePurchase(draft: PurchaseDraft, original?: PurchaseInvoice): SavePurchaseResult {
-  if (draft.items.length === 0) return { ok: false, error: "أضف منتجاً" };
-  if (!draft.supplierId) return { ok: false, error: "اختر المورد" };
+  // التحقق البنيوي وقواعد العمل المستقلة — نفس المخطط سيتحقق على الخادم لاحقاً
+  const parsed = purchaseDraftSchema.safeParse(draft);
+  if (!parsed.success) return { ok: false, error: firstIssueMessage(parsed.error) };
 
   const supplier = suppliersStore.get().find((s) => s.id === draft.supplierId);
   if (!supplier) return { ok: false, error: "اختر المورد" };
@@ -50,7 +52,7 @@ export function savePurchase(draft: PurchaseDraft, original?: PurchaseInvoice): 
   if (!wallet && draft.paymentType !== "credit") return { ok: false, error: "اختر الصندوق" };
 
   const totals = computePurchaseTotals(draft);
-  const date = original?.date ?? todayDDMMYYYY();
+  const date = original?.date ?? todayISO();
   const invoiceId = original?.id ?? uid("pur-");
   const reference = original?.reference ?? nextReference("purchase", date);
 
@@ -67,12 +69,12 @@ export function savePurchase(draft: PurchaseDraft, original?: PurchaseInvoice): 
       sourceId: invoiceId,
       reference,
     });
-    // تحديث تكلفة المنتجات إلى آخر سعر شراء
+    // تحديث تكلفة المنتجات إلى آخر سعر شراء — عند تكرار المنتج في أكثر من سطر
+    // يعتمد آخر سطر (نفس سلوك النسخة الأصلية)
+    const lastCost = new Map<string, number>();
+    for (const i of draft.items) lastCost.set(i.productId, i.cost);
     productsStore.set((prev) =>
-      prev.map((p) => {
-        const item = draft.items.find((i) => i.productId === p.id);
-        return item ? { ...p, cost: item.cost } : p;
-      }),
+      prev.map((p) => (lastCost.has(p.id) ? { ...p, cost: lastCost.get(p.id)! } : p)),
     );
     const invoice: PurchaseInvoice = {
       id: invoiceId,

@@ -8,7 +8,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { formatCurrency } from "@/lib/formatters";
+import { formatCurrency, formatDate } from "@/lib/formatters";
 import { InvoiceItemsTable } from "@/features/invoices/components/InvoiceItemsTable";
 import { InvoiceTotals } from "@/features/invoices/components/InvoiceTotals";
 import { payTypeLabel } from "@/features/invoices/labels";
@@ -42,7 +42,7 @@ export function SaleDetailDialog({
             <span className="font-mono text-sm">{invoice.reference}</span>
           </DialogTitle>
           <DialogDescription>
-            {invoice.date} — {party}
+            {formatDate(invoice.date)} — {party}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">

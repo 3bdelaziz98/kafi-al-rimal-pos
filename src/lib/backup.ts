@@ -11,10 +11,12 @@ import {
   salesStore,
   purchasesStore,
   vouchersStore,
+  runDataMigrations,
 } from "./appStore";
 
 const BACKUP_APP_ID = "cafe-alramal";
-const BACKUP_VERSION = 1;
+// v2: التواريخ داخلياً ISO (نسخ v1 القديمة تُرحَّل تلقائياً عند الاستيراد)
+const BACKUP_VERSION = 2;
 
 // Every persisted store except the login session. Also the future contract for
 // migrating local data to a real backend.
@@ -90,8 +92,10 @@ export function restoreBackup(raw: string): RestoreResult {
     if (!(key in data)) {
       return { ok: false, error: `النسخة الاحتياطية ناقصة — لا يوجد قسم "${key}"` };
     }
-    const expectArray = key !== "settings";
-    if (expectArray ? !Array.isArray(data[key]) : typeof data[key] !== "object") {
+    const value = data[key];
+    const valid =
+      key === "settings" ? typeof value === "object" && value !== null : Array.isArray(value);
+    if (!valid) {
       return { ok: false, error: `بيانات قسم "${key}" غير صالحة` };
     }
   }
@@ -99,5 +103,8 @@ export function restoreBackup(raw: string): RestoreResult {
   for (const key of Object.keys(STORES) as StoreKey[]) {
     (STORES[key] as { set: (v: unknown) => void }).set(data[key]);
   }
+  // النسخة قد تكون مصدَّرة قبل إصلاحات لاحقة (تواريخ ISO، حساب التكلفة…) —
+  // نعيد تشغيل الترحيلات عليها كما لو أنها بيانات قديمة عند الإقلاع
+  runDataMigrations();
   return { ok: true };
 }

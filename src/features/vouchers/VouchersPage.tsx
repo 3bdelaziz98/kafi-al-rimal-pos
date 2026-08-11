@@ -3,7 +3,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Card, PageHeader, Empty } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
-import { formatCurrency } from "@/lib/formatters";
+import { formatCurrency, formatDate } from "@/lib/formatters";
 import { useCurrentUser } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { useVouchers } from "./hooks/useVouchers";
@@ -109,7 +109,7 @@ export function VouchersPage() {
                     </td>
                     <td className="px-2 py-2">{partyName(v)}</td>
                     <td className="px-2 py-2 text-end font-semibold">{formatCurrency(v.amount)}</td>
-                    <td className="px-2 py-2">{v.date}</td>
+                    <td className="px-2 py-2">{formatDate(v.date)}</td>
                     {canDel && (
                       <td className="px-2 py-2 text-end">
                         <button
