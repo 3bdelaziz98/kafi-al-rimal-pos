@@ -8,6 +8,7 @@ import {
   settingsStore,
 } from "@/lib/appStore";
 import { uid } from "@/lib/formatters";
+import { productDraftSchema, firstIssueMessage } from "@/lib/schemas";
 import type { Product } from "@/lib/types";
 
 /** طبقة الوصول لبيانات المخزون والفئات — تُستبدل بـ API لاحقاً دون تغيير المكونات. */
@@ -24,7 +25,8 @@ export interface ProductDraft {
 export type SaveProductResult = { ok: true; product: Product } | { ok: false; error: string };
 
 export function saveProduct(draft: ProductDraft, existing?: Product): SaveProductResult {
-  if (!draft.name.trim()) return { ok: false, error: "أدخل اسم المنتج" };
+  const parsed = productDraftSchema.safeParse(draft);
+  if (!parsed.success) return { ok: false, error: firstIssueMessage(parsed.error) };
   if (existing) {
     const product = { ...existing, ...draft };
     productsStore.set((prev) => prev.map((p) => (p.id === existing.id ? product : p)));

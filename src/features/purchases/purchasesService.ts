@@ -1,6 +1,7 @@
 import { purchasesStore, suppliersStore, walletsStore, productsStore } from "@/lib/appStore";
 import { postPurchaseEntry, deleteEntry, nextReference } from "@/lib/journalEngine";
 import { uid, todayDDMMYYYY } from "@/lib/formatters";
+import { purchaseDraftSchema, firstIssueMessage } from "@/lib/schemas";
 import type { InvoiceItem, PaymentType, PurchaseInvoice } from "@/lib/types";
 
 /** طبقة الوصول لبيانات المشتريات — تُستبدل بـ API لاحقاً دون تغيير المكونات. */
@@ -41,8 +42,9 @@ export type SavePurchaseResult =
   | { ok: false; error: string };
 
 export function savePurchase(draft: PurchaseDraft, original?: PurchaseInvoice): SavePurchaseResult {
-  if (draft.items.length === 0) return { ok: false, error: "أضف منتجاً" };
-  if (!draft.supplierId) return { ok: false, error: "اختر المورد" };
+  // التحقق البنيوي وقواعد العمل المستقلة — نفس المخطط سيتحقق على الخادم لاحقاً
+  const parsed = purchaseDraftSchema.safeParse(draft);
+  if (!parsed.success) return { ok: false, error: firstIssueMessage(parsed.error) };
 
   const supplier = suppliersStore.get().find((s) => s.id === draft.supplierId);
   if (!supplier) return { ok: false, error: "اختر المورد" };

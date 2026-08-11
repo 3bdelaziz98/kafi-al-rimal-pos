@@ -1,6 +1,7 @@
 import { salesStore, customersStore, walletsStore, productsStore } from "@/lib/appStore";
 import { postSaleEntry, deleteEntry, getStockQty, nextReference } from "@/lib/journalEngine";
 import { uid, todayDDMMYYYY } from "@/lib/formatters";
+import { saleDraftSchema, firstIssueMessage } from "@/lib/schemas";
 import type { InvoiceItem, PaymentType, SalesInvoice } from "@/lib/types";
 
 /**
@@ -50,7 +51,9 @@ export type SaveSaleResult = { ok: true; invoice: SalesInvoice } | { ok: false; 
  * بعد نجاح إنشاء القيد فقط، مع الاحتفاظ بالمرجع والتاريخ الأصليين.
  */
 export function saveSale(draft: SaleDraft, original?: SalesInvoice): SaveSaleResult {
-  if (draft.items.length === 0) return { ok: false, error: "السلة فارغة" };
+  // التحقق البنيوي وقواعد العمل المستقلة — نفس المخطط سيتحقق على الخادم لاحقاً
+  const parsed = saleDraftSchema.safeParse(draft);
+  if (!parsed.success) return { ok: false, error: firstIssueMessage(parsed.error) };
 
   const products = productsStore.get();
   for (const i of draft.items) {
@@ -63,18 +66,7 @@ export function saveSale(draft: SaleDraft, original?: SalesInvoice): SaveSaleRes
     }
   }
 
-  if (draft.paymentType !== "cash" && !draft.customerId) {
-    return { ok: false, error: "اختر العميل" };
-  }
-
   const totals = computeSaleTotals(draft);
-  if (
-    draft.paymentType === "mixed" &&
-    Math.abs(draft.cashAmount + totals.creditAmount - totals.total) > 0.01
-  ) {
-    return { ok: false, error: "النقد + الآجل لا يساوي الإجمالي" };
-  }
-
   const customer = customersStore.get().find((c) => c.id === draft.customerId);
   const wallet = walletsStore.get().find((w) => w.id === draft.walletId);
   if (!wallet) return { ok: false, error: "اختر صندوق الدفع" };
