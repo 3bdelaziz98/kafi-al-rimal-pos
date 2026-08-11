@@ -23,7 +23,7 @@ export const saleDraftSchema = z
     cashAmount: z.number().min(0, "المبلغ النقدي لا يمكن أن يكون سالباً"),
     customerId: z.string().optional(),
     walletId: z.string().min(1, "اختر صندوق الدفع"),
-    tableNo: z.number().optional(),
+    tableNo: z.number({ message: "رقم الطاولة غير صالح" }).optional(),
   })
   .superRefine((d, ctx) => {
     if (d.paymentType !== "cash" && !d.customerId) {

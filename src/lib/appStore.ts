@@ -42,36 +42,34 @@ export const currentUserStore = createStore<{ userId: string | null }>(K("sessio
   userId: null,
 });
 
-// Migration: ensure all seeded products exist (re-adds any that were removed
-// or never persisted from prior versions, e.g. عصير برتقال).
-(() => {
+/**
+ * ترحيلات البيانات المخزنة من إصدارات أقدم. تعمل عند الإقلاع، ويجب استدعاؤها
+ * أيضاً بعد استيراد نسخة احتياطية (فقد تكون مصدَّرة قبل هذه الإصلاحات).
+ * (محول التاريخ محلي هنا لتجنب استيراد formatters — الذي يستورد هذا الملف.)
+ */
+export function runDataMigrations() {
+  // 1) ضمان وجود كل المنتجات المزروعة (تُعاد أي منتجات حُذفت أو لم تُخزَّن سابقاً)
   const existing = productsStore.get();
   const ids = new Set(existing.map((p) => p.id));
   const missing = SEED_PRODUCTS.filter((p) => !ids.has(p.id));
   if (missing.length > 0) productsStore.set([...existing, ...missing]);
-})();
 
-// Migration: COGS (5000) must be a posting account. Older seeds marked it as a
-// parent, which excluded its entries from the trial balance and income statement.
-(() => {
+  // 2) حساب تكلفة البضاعة (5000) حساب ترحيل لا أب — وسمه كأب كان يخفيه
+  //    من ميزان المراجعة وقائمة الدخل
   const accounts = accountsStore.get();
   const cogs = accounts.find((a) => a.id === "5000");
   const hasChildren = accounts.some((a) => a.parentId === "5000");
   if (cogs?.isParent && !hasChildren) {
     accountsStore.set(accounts.map((a) => (a.id === "5000" ? { ...a, isParent: false } : a)));
   }
-})();
 
-// Migration: dates were stored as DD/MM/YYYY; the internal format is now ISO
-// (YYYY-MM-DD). Display stays DD/MM/YYYY via formatDate in the view layer.
-// (المحول محلي هنا لتجنب استيراد formatters — الذي يستورد هذا الملف.)
-(() => {
+  // 3) التواريخ كانت DD/MM/YYYY؛ الصيغة الداخلية الآن ISO (YYYY-MM-DD)
   const LEGACY_RE = /^(\d{2})\/(\d{2})\/(\d{4})$/;
   const toISO = (d: string) => {
     const m = LEGACY_RE.exec(d);
     return m ? `${m[3]}-${m[2]}-${m[1]}` : d;
   };
-  const migrate = <T extends { date: string }>(store: {
+  const migrateDates = <T extends { date: string }>(store: {
     get: () => T[];
     set: (v: T[]) => void;
   }) => {
@@ -80,15 +78,17 @@ export const currentUserStore = createStore<{ userId: string | null }>(K("sessio
       store.set(items.map((x) => ({ ...x, date: toISO(x.date) })));
     }
   };
-  migrate(journalStore);
-  migrate(salesStore);
-  migrate(purchasesStore);
-  migrate(vouchersStore);
+  migrateDates(journalStore);
+  migrateDates(salesStore);
+  migrateDates(purchasesStore);
+  migrateDates(vouchersStore);
   const s = settingsStore.get();
   if (LEGACY_RE.test(s.fiscalStart)) {
     settingsStore.set({ ...s, fiscalStart: toISO(s.fiscalStart) });
   }
-})();
+}
+
+runDataMigrations();
 
 /** Ensures dynamic accounts exist for customers/suppliers/wallets. */
 export function syncDynamicAccounts() {

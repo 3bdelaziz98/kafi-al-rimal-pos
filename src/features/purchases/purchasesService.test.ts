@@ -48,6 +48,21 @@ describe("savePurchase — إنشاء", () => {
   });
 });
 
+describe("savePurchase — تحديث التكلفة", () => {
+  it("عند تكرار المنتج في سطرين يعتمد تكلفة آخر سطر", () => {
+    const r = savePurchase(
+      draft({
+        items: [
+          { productId: "p1", qty: 5, price: 15, cost: 6 },
+          { productId: "p1", qty: 5, price: 15, cost: 7 },
+        ],
+      }),
+    );
+    expect(r.ok).toBe(true);
+    expect(productsStore.get().find((p) => p.id === "p1")?.cost).toBe(7);
+  });
+});
+
 describe("savePurchase — تعديل", () => {
   it("يحتفظ بالمعرف والمرجع ويستبدل القيد دون تكرار", () => {
     const first = savePurchase(draft());

@@ -69,12 +69,12 @@ export function savePurchase(draft: PurchaseDraft, original?: PurchaseInvoice): 
       sourceId: invoiceId,
       reference,
     });
-    // تحديث تكلفة المنتجات إلى آخر سعر شراء
+    // تحديث تكلفة المنتجات إلى آخر سعر شراء — عند تكرار المنتج في أكثر من سطر
+    // يعتمد آخر سطر (نفس سلوك النسخة الأصلية)
+    const lastCost = new Map<string, number>();
+    for (const i of draft.items) lastCost.set(i.productId, i.cost);
     productsStore.set((prev) =>
-      prev.map((p) => {
-        const item = draft.items.find((i) => i.productId === p.id);
-        return item ? { ...p, cost: item.cost } : p;
-      }),
+      prev.map((p) => (lastCost.has(p.id) ? { ...p, cost: lastCost.get(p.id)! } : p)),
     );
     const invoice: PurchaseInvoice = {
       id: invoiceId,

@@ -110,6 +110,17 @@ describe("voucherDraftSchema", () => {
       voucherDraftSchema.safeParse({ ...base, type: "withdrawal", walletId: "w-cash" }).success,
     ).toBe(true);
   });
+
+  it("مبلغ فارغ (NaN من حقل رقمي فارغ) يعطي رسالة عربية", () => {
+    const r = voucherDraftSchema.safeParse({
+      ...base,
+      type: "withdrawal",
+      walletId: "w-cash",
+      amount: NaN,
+    });
+    expect(r.success).toBe(false);
+    if (!r.success) expect(firstIssueMessage(r.error)).toBe("أدخل المبلغ");
+  });
 });
 
 describe("productDraftSchema", () => {
