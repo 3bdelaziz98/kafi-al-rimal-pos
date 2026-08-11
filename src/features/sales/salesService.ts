@@ -1,6 +1,6 @@
 import { salesStore, customersStore, walletsStore, productsStore } from "@/lib/appStore";
 import { postSaleEntry, deleteEntry, getStockQty, nextReference } from "@/lib/journalEngine";
-import { uid, todayDDMMYYYY } from "@/lib/formatters";
+import { uid, todayISO } from "@/lib/formatters";
 import { saleDraftSchema, firstIssueMessage } from "@/lib/schemas";
 import type { InvoiceItem, PaymentType, SalesInvoice } from "@/lib/types";
 
@@ -71,7 +71,7 @@ export function saveSale(draft: SaleDraft, original?: SalesInvoice): SaveSaleRes
   const wallet = walletsStore.get().find((w) => w.id === draft.walletId);
   if (!wallet) return { ok: false, error: "اختر صندوق الدفع" };
 
-  const date = original?.date ?? todayDDMMYYYY();
+  const date = original?.date ?? todayISO();
   const invoiceId = original?.id ?? uid("inv-");
   const reference = original?.reference ?? nextReference("sale", date);
 

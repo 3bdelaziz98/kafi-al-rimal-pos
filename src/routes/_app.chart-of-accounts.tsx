@@ -19,7 +19,7 @@ import { useCurrentUser } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import type { Account, AccountType, NormalBalance } from "@/lib/types";
 import { getAccountStatement } from "@/lib/journalEngine";
-import { formatCurrency, uid } from "@/lib/formatters";
+import { formatCurrency, formatDate, uid } from "@/lib/formatters";
 
 export const Route = createFileRoute("/_app/chart-of-accounts")({
   component: ChartPage,
@@ -309,7 +309,7 @@ function AccountStatementDialog({ account, onClose }: { account: Account; onClos
             <tbody>
               {stmt.map((s, i) => (
                 <tr key={i} className="border-b border-border/40">
-                  <td className="px-2 py-2">{s.date}</td>
+                  <td className="px-2 py-2">{formatDate(s.date)}</td>
                   <td className="px-2 py-2 font-mono">{s.reference}</td>
                   <td className="px-2 py-2 text-muted-foreground">{s.description}</td>
                   <td className="px-2 py-2 text-end">{s.debit ? formatCurrency(s.debit) : "—"}</td>

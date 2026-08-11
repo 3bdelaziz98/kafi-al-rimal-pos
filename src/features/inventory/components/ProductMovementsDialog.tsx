@@ -8,6 +8,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Empty } from "@/components/common/PageHeader";
+import { formatDate } from "@/lib/formatters";
 import { useInventory } from "../hooks/useInventory";
 import type { Product } from "@/lib/types";
 
@@ -42,7 +43,7 @@ export function ProductMovementsDialog({
               {movements.map((r, i) => (
                 <div key={i} className="rounded-xl border border-border bg-card p-3 text-xs">
                   <div className="flex items-center justify-between">
-                    <span>{r.date}</span>
+                    <span>{formatDate(r.date)}</span>
                     <span className="font-mono text-muted-foreground">{r.reference}</span>
                   </div>
                   <div className="mt-1 text-sm">{r.party}</div>
@@ -70,7 +71,7 @@ export function ProductMovementsDialog({
                 <tbody>
                   {movements.map((r, i) => (
                     <tr key={i} className="border-b border-border/60">
-                      <td className="px-2 py-2">{r.date}</td>
+                      <td className="px-2 py-2">{formatDate(r.date)}</td>
                       <td className="px-2 py-2 font-mono text-xs">{r.reference}</td>
                       <td className="px-2 py-2">{r.party}</td>
                       <td className="px-2 py-2 text-end text-cafe-success">{r.in || "—"}</td>

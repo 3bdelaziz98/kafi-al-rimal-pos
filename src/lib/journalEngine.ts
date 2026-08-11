@@ -1,4 +1,4 @@
-import { ddmmFromDate, todayDDMMYYYY, uid } from "./formatters";
+import { ddmmFromDate, todayISO, uid } from "./formatters";
 import {
   journalStore,
   accountsStore,
@@ -82,7 +82,7 @@ export interface CreateEntryInput {
 
 export function createEntry(input: CreateEntryInput): JournalEntry {
   syncDynamicAccounts();
-  const date = input.date || todayDDMMYYYY();
+  const date = input.date || todayISO();
   const validation = validateJournalEntry(input.lines);
   if (!validation.valid) throw new Error(validation.error);
   const entry: JournalEntry = {

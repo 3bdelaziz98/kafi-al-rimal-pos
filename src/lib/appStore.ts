@@ -62,6 +62,34 @@ export const currentUserStore = createStore<{ userId: string | null }>(K("sessio
   }
 })();
 
+// Migration: dates were stored as DD/MM/YYYY; the internal format is now ISO
+// (YYYY-MM-DD). Display stays DD/MM/YYYY via formatDate in the view layer.
+// (المحول محلي هنا لتجنب استيراد formatters — الذي يستورد هذا الملف.)
+(() => {
+  const LEGACY_RE = /^(\d{2})\/(\d{2})\/(\d{4})$/;
+  const toISO = (d: string) => {
+    const m = LEGACY_RE.exec(d);
+    return m ? `${m[3]}-${m[2]}-${m[1]}` : d;
+  };
+  const migrate = <T extends { date: string }>(store: {
+    get: () => T[];
+    set: (v: T[]) => void;
+  }) => {
+    const items = store.get();
+    if (items.some((x) => LEGACY_RE.test(x.date))) {
+      store.set(items.map((x) => ({ ...x, date: toISO(x.date) })));
+    }
+  };
+  migrate(journalStore);
+  migrate(salesStore);
+  migrate(purchasesStore);
+  migrate(vouchersStore);
+  const s = settingsStore.get();
+  if (LEGACY_RE.test(s.fiscalStart)) {
+    settingsStore.set({ ...s, fiscalStart: toISO(s.fiscalStart) });
+  }
+})();
+
 /** Ensures dynamic accounts exist for customers/suppliers/wallets. */
 export function syncDynamicAccounts() {
   const accounts = accountsStore.get();

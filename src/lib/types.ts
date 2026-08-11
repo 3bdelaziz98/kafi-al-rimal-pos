@@ -22,7 +22,7 @@ export type JournalSource = "sale" | "purchase" | "voucher" | "opening" | "manua
 
 export interface JournalEntry {
   id: string;
-  date: string; // dd/mm/yyyy
+  date: string; // ISO (YYYY-MM-DD)
   reference: string;
   source: JournalSource;
   description: string;
@@ -133,7 +133,7 @@ export interface Voucher {
 export interface Settings {
   cafeName: string;
   currency: string;
-  fiscalStart: string; // dd/mm/yyyy
+  fiscalStart: string; // ISO (YYYY-MM-DD)
   lowStockThreshold: number;
   openingBalancesLocked: boolean;
 }

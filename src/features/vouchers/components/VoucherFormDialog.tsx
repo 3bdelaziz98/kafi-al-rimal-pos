@@ -14,7 +14,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { FieldError } from "@/components/common/FieldError";
-import { formatCurrency, todayDDMMYYYY } from "@/lib/formatters";
+import { formatCurrency, todayISO } from "@/lib/formatters";
 import { voucherDraftSchema } from "@/lib/schemas";
 import { useVouchers } from "../hooks/useVouchers";
 import type { VoucherDraft } from "../vouchersService";
@@ -45,7 +45,7 @@ export function VoucherFormDialog({ onClose }: { onClose: () => void }) {
   const type = watch("type");
   const amount = watch("amount");
 
-  const today = todayDDMMYYYY();
+  const today = todayISO();
   const reference = useMemo(() => previewReference(today), [today, previewReference]);
 
   const onSubmit = (draft: VoucherDraft) => {

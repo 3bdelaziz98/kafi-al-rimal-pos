@@ -12,7 +12,7 @@ import {
 import { Card, PageHeader, Empty, NoAccess } from "@/components/common/PageHeader";
 import { trialBalance, balanceSheet, incomeStatement, inventoryReport } from "@/lib/reportService";
 import { getAccountStatement, getBalance } from "@/lib/journalEngine";
-import { formatCurrency } from "@/lib/formatters";
+import { formatCurrency, formatDate } from "@/lib/formatters";
 import { useCurrentUser } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 
@@ -352,7 +352,7 @@ function StatementTable({
         <tbody>
           {rows.map((s, i) => (
             <tr key={i} className="border-b border-border/60">
-              <td className="px-2 py-2">{s.date}</td>
+              <td className="px-2 py-2">{formatDate(s.date)}</td>
               <td className="px-2 py-2 font-mono">{s.reference}</td>
               <td className="px-2 py-2 text-muted-foreground">{s.description}</td>
               <td className="px-2 py-2 text-end">{s.debit ? formatCurrency(s.debit) : "—"}</td>

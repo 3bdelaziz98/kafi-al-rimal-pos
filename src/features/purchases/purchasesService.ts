@@ -1,6 +1,6 @@
 import { purchasesStore, suppliersStore, walletsStore, productsStore } from "@/lib/appStore";
 import { postPurchaseEntry, deleteEntry, nextReference } from "@/lib/journalEngine";
-import { uid, todayDDMMYYYY } from "@/lib/formatters";
+import { uid, todayISO } from "@/lib/formatters";
 import { purchaseDraftSchema, firstIssueMessage } from "@/lib/schemas";
 import type { InvoiceItem, PaymentType, PurchaseInvoice } from "@/lib/types";
 
@@ -52,7 +52,7 @@ export function savePurchase(draft: PurchaseDraft, original?: PurchaseInvoice): 
   if (!wallet && draft.paymentType !== "credit") return { ok: false, error: "اختر الصندوق" };
 
   const totals = computePurchaseTotals(draft);
-  const date = original?.date ?? todayDDMMYYYY();
+  const date = original?.date ?? todayISO();
   const invoiceId = original?.id ?? uid("pur-");
   const reference = original?.reference ?? nextReference("purchase", date);
 

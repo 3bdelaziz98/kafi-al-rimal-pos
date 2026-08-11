@@ -133,8 +133,8 @@ function BusinessCard() {
           </select>
         </div>
         <div>
-          <Label className="text-xs">بداية السنة المالية (dd/mm/yyyy)</Label>
-          <Input value={fiscal} onChange={(e) => setFiscal(e.target.value)} dir="ltr" />
+          <Label className="text-xs">بداية السنة المالية</Label>
+          <Input type="date" value={fiscal} onChange={(e) => setFiscal(e.target.value)} dir="ltr" />
         </div>
       </div>
       <div className="mt-3 text-end">

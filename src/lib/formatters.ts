@@ -24,38 +24,45 @@ export function formatNumber(n: number, decimals = 2): string {
   return v.toFixed(decimals);
 }
 
-export function todayDDMMYYYY(): string {
+/* ===== التواريخ: ISO (YYYY-MM-DD) داخلياً، DD/MM/YYYY في طبقة العرض فقط ===== */
+
+const ISO_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const LEGACY_RE = /^(\d{2})\/(\d{2})\/(\d{4})$/;
+
+export function todayISO(): string {
   const d = new Date();
-  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-export function parseDDMMYYYY(s: string): Date | null {
-  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(s);
-  if (!m) return null;
-  const d = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
-  return isNaN(d.getTime()) ? null : d;
+/** عرض محلي DD/MM/YYYY لتاريخ ISO (متسامح مع بيانات قديمة لم تُرحَّل). */
+export function formatDate(date: string): string {
+  const m = ISO_RE.exec(date);
+  if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+  return date;
 }
 
-export function toISODate(d: string): string {
-  const dt = parseDDMMYYYY(d);
-  if (!dt) return "";
-  return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+/** يحول الصيغة القديمة DD/MM/YYYY إلى ISO — يُستخدم في ترحيل البيانات. */
+export function legacyToISO(date: string): string {
+  const m = LEGACY_RE.exec(date);
+  if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+  return date;
 }
 
-export function fromISODate(iso: string): string {
-  if (!iso) return todayDDMMYYYY();
-  const [y, m, d] = iso.split("-");
-  return `${d}/${m}/${y}`;
+export function isLegacyDate(date: string): boolean {
+  return LEGACY_RE.test(date);
 }
 
 function pad(n: number): string {
   return String(n).padStart(2, "0");
 }
 
+/** جزء اليوم/الشهر (DDMM) المستخدم في المراجع — يقبل ISO والصيغة القديمة. */
 export function ddmmFromDate(s: string): string {
-  const dt = parseDDMMYYYY(s);
-  if (!dt) return "0000";
-  return `${pad(dt.getDate())}${pad(dt.getMonth() + 1)}`;
+  const iso = ISO_RE.exec(s);
+  if (iso) return `${iso[3]}${iso[2]}`;
+  const legacy = LEGACY_RE.exec(s);
+  if (legacy) return `${legacy[1]}${legacy[2]}`;
+  return "0000";
 }
 
 export function uid(prefix = ""): string {

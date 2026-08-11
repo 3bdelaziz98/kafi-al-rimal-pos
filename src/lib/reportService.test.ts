@@ -12,7 +12,7 @@ import { postSaleEntry, postPurchaseEntry, createEntry } from "@/lib/journalEngi
 import { ACCOUNT_CODES } from "@/data/accounts";
 import type { JournalEntry } from "@/lib/types";
 
-const DATE = "15/03/2026";
+const DATE = "2026-03-15";
 
 /** فاتورة بيع نقدية كاملة: إيراد 100 وتكلفة 40 */
 function postCashSale(total = 100, totalCost = 40) {
@@ -45,11 +45,11 @@ describe("filterByDateRange", () => {
   });
 
   it("يرجع الكل بدون نطاق ويقصّ حسب من/إلى", () => {
-    const entries = [mk("10/03/2026"), mk("15/03/2026"), mk("20/03/2026")];
+    const entries = [mk("2026-03-10"), mk("2026-03-15"), mk("2026-03-20")];
     expect(filterByDateRange(entries)).toHaveLength(3);
-    expect(filterByDateRange(entries, "12/03/2026")).toHaveLength(2);
-    expect(filterByDateRange(entries, undefined, "12/03/2026")).toHaveLength(1);
-    expect(filterByDateRange(entries, "12/03/2026", "16/03/2026")).toHaveLength(1);
+    expect(filterByDateRange(entries, "2026-03-12")).toHaveLength(2);
+    expect(filterByDateRange(entries, undefined, "2026-03-12")).toHaveLength(1);
+    expect(filterByDateRange(entries, "2026-03-12", "2026-03-16")).toHaveLength(1);
   });
 });
 

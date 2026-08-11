@@ -1,5 +1,5 @@
 import { Trash2 } from "lucide-react";
-import { formatCurrency } from "@/lib/formatters";
+import { formatCurrency, formatDate } from "@/lib/formatters";
 import { payTypeLabel, payTypeBadgeClass } from "../labels";
 import type { PaymentType } from "@/lib/types";
 
@@ -49,7 +49,7 @@ export function InvoiceListTable({
               className="cursor-pointer border-b border-border/60 hover:bg-muted/40"
             >
               <td className="px-2 py-2 font-mono">{r.reference}</td>
-              <td className="px-2 py-2">{r.date}</td>
+              <td className="px-2 py-2">{formatDate(r.date)}</td>
               <td className="px-2 py-2">{r.partyName}</td>
               <td className="px-2 py-2 text-end font-semibold text-cafe-gold">
                 {formatCurrency(r.total)}

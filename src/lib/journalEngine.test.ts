@@ -19,7 +19,7 @@ import {
 } from "@/lib/journalEngine";
 import type { JournalLine } from "@/lib/types";
 
-const DATE = "15/03/2026";
+const DATE = "2026-03-15";
 
 const balancedLines = (amount = 100): JournalLine[] => [
   { accountId: "1110", debit: amount, credit: 0 },
@@ -119,7 +119,7 @@ describe("nextReference", () => {
     expect(nextReference("purchase", DATE)).toBe("PUR-1503-1");
     expect(nextReference("voucher", DATE)).toBe("VCH-1503-1");
     expect(nextReference("manual", DATE)).toBe("MJE-1503-1");
-    expect(nextReference("sale", "16/03/2026")).toBe("1603-1");
+    expect(nextReference("sale", "2026-03-16")).toBe("1603-1");
   });
 });
 

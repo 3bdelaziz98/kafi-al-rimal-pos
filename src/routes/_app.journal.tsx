@@ -16,7 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { formatCurrency, todayDDMMYYYY, fromISODate, toISODate } from "@/lib/formatters";
+import { formatCurrency, formatDate, todayISO } from "@/lib/formatters";
 import { createEntry, deleteEntry, validateJournalEntry } from "@/lib/journalEngine";
 import { filterByDateRange } from "@/lib/reportService";
 import { useCurrentUser } from "@/lib/auth";
@@ -56,11 +56,7 @@ function JournalPage() {
   const filtered = useMemo(() => {
     let res = entries;
     if (dateFrom || dateTo)
-      res = filterByDateRange(
-        res,
-        dateFrom ? fromISODate(dateFrom) : undefined,
-        dateTo ? fromISODate(dateTo) : undefined,
-      );
+      res = filterByDateRange(res, dateFrom || undefined, dateTo || undefined);
     if (type !== "all") res = res.filter((e) => e.source === type);
     if (accountFilter) res = res.filter((e) => e.lines.some((l) => l.accountId === accountFilter));
     return [...res].sort((a, b) => b.createdAt - a.createdAt);
@@ -154,7 +150,7 @@ function JournalPage() {
                         <span className={`rounded-md px-2 py-0.5 text-xs ${t.color}`}>
                           {t.label}
                         </span>
-                        <span className="text-xs text-muted-foreground">{e.date}</span>
+                        <span className="text-xs text-muted-foreground">{formatDate(e.date)}</span>
                       </div>
                       <div className="mt-1 truncate text-sm">{e.description}</div>
                     </div>
@@ -231,7 +227,7 @@ function JournalPage() {
 
 function ManualEntryDialog({ onClose }: { onClose: () => void }) {
   const accounts = useStore(accountsStore);
-  const [date, setDate] = useState(toISODate(todayDDMMYYYY()));
+  const [date, setDate] = useState(todayISO());
   const [description, setDescription] = useState("");
   const [lines, setLines] = useState<JournalLine[]>([
     { accountId: "", debit: 0, credit: 0 },
@@ -256,7 +252,7 @@ function ManualEntryDialog({ onClose }: { onClose: () => void }) {
       return;
     }
     try {
-      createEntry({ date: fromISODate(date), source: "manual", description, lines });
+      createEntry({ date, source: "manual", description, lines });
       toast.success("تم حفظ القيد");
       onClose();
     } catch (e) {

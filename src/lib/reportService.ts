@@ -1,23 +1,19 @@
 import { accountsStore, journalStore, productsStore } from "./appStore";
 import { getBalance, getStockQty } from "./journalEngine";
-import { parseDDMMYYYY } from "./formatters";
 import type { Account, JournalEntry } from "./types";
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
+/** التواريخ ISO تُقارن نصياً بشكل صحيح (from/to بصيغة YYYY-MM-DD). */
 export function filterByDateRange(
   entries: JournalEntry[],
   from?: string,
   to?: string,
 ): JournalEntry[] {
   if (!from && !to) return entries;
-  const f = from ? parseDDMMYYYY(from) : null;
-  const t = to ? parseDDMMYYYY(to) : null;
   return entries.filter((e) => {
-    const d = parseDDMMYYYY(e.date);
-    if (!d) return false;
-    if (f && d < f) return false;
-    if (t && d > t) return false;
+    if (from && e.date < from) return false;
+    if (to && e.date > to) return false;
     return true;
   });
 }

@@ -7,7 +7,7 @@ import {
 } from "@/lib/appStore";
 import { createEntry, deleteEntry } from "@/lib/journalEngine";
 import { ACCOUNT_CODES } from "@/data/accounts";
-import { uid, todayDDMMYYYY } from "@/lib/formatters";
+import { uid, todayISO } from "@/lib/formatters";
 import { voucherDraftSchema, firstIssueMessage } from "@/lib/schemas";
 import type { JournalLine, Voucher, VoucherType } from "@/lib/types";
 
@@ -45,7 +45,7 @@ export function saveVoucher(draft: VoucherDraft): SaveVoucherResult {
   const voucher: Voucher = {
     id: uid("vch-"),
     reference: "",
-    date: todayDDMMYYYY(),
+    date: todayISO(),
     type: draft.type,
     amount: draft.amount,
     notes: draft.notes,

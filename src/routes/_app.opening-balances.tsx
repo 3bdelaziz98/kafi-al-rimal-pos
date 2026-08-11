@@ -21,7 +21,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { formatCurrency, todayDDMMYYYY } from "@/lib/formatters";
+import { formatCurrency, todayISO } from "@/lib/formatters";
 import { useCurrentUser } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { getErrorMessage } from "@/lib/errors";
@@ -66,7 +66,7 @@ function OpeningBalancesPage() {
     }
     try {
       postOpeningBalances({
-        date: todayDDMMYYYY(),
+        date: todayISO(),
         capital,
         wallets: walletRows.map((w) => ({
           accountId: wallets.find((x) => x.id === w.id)!.accountId,

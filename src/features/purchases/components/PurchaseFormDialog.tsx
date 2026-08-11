@@ -12,7 +12,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { formatCurrency, todayDDMMYYYY } from "@/lib/formatters";
+import { formatCurrency, todayISO } from "@/lib/formatters";
 import {
   PaymentTypeButtons,
   MixedPaymentInputs,
@@ -39,7 +39,7 @@ export function PurchaseFormDialog({
   const [paymentType, setPaymentType] = useState<PaymentType>(prefill?.paymentType ?? "cash");
   const [cashAmount, setCashAmount] = useState(prefill?.cashAmount ?? 0);
 
-  const date = prefill?.date ?? todayDDMMYYYY();
+  const date = prefill?.date ?? todayISO();
   const reference = useMemo(
     () => prefill?.reference ?? previewReference(date),
     [prefill, date, previewReference],

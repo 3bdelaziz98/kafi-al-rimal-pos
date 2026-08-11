@@ -15,7 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { formatCurrency, uid } from "@/lib/formatters";
+import { formatCurrency, formatDate, uid } from "@/lib/formatters";
 import { getAccountStatement, getBalance } from "@/lib/journalEngine";
 import { useCurrentUser } from "@/lib/auth";
 import { can } from "@/lib/permissions";
@@ -175,7 +175,7 @@ function PartyCard({
                 <tbody>
                   {stmt.map((s, i) => (
                     <tr key={i} className="border-b border-border/60">
-                      <td className="px-2 py-1.5">{s.date}</td>
+                      <td className="px-2 py-1.5">{formatDate(s.date)}</td>
                       <td className="px-2 py-1.5 font-mono">{s.reference}</td>
                       <td className="px-2 py-1.5 text-muted-foreground">{s.description}</td>
                       <td className="px-2 py-1.5 text-end">
