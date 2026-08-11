@@ -10,11 +10,30 @@ import {
   productsStore,
 } from "@/lib/appStore";
 import { Card, PageHeader, Empty, NoAccess } from "@/components/common/PageHeader";
+import { ExportCsvButton } from "@/components/common/ExportCsvButton";
 import { trialBalance, balanceSheet, incomeStatement, inventoryReport } from "@/lib/reportService";
 import { getAccountStatement, getBalance } from "@/lib/journalEngine";
-import { formatCurrency, formatDate } from "@/lib/formatters";
+import { formatCurrency, formatDate, todayISO } from "@/lib/formatters";
+import { downloadCSV } from "@/lib/csv";
 import { useCurrentUser } from "@/lib/auth";
 import { can } from "@/lib/permissions";
+
+type StatementRow = {
+  date: string;
+  reference: string;
+  description: string;
+  debit: number;
+  credit: number;
+  running: number;
+};
+
+function exportStatement(name: string, rows: StatementRow[]) {
+  downloadCSV(
+    `${name}-${todayISO()}`,
+    ["التاريخ", "المرجع", "البيان", "مدين", "دائن", "الرصيد"],
+    rows.map((s) => [formatDate(s.date), s.reference, s.description, s.debit, s.credit, s.running]),
+  );
+}
 
 export const Route = createFileRoute("/_app/reports")({
   component: ReportsPage,
@@ -68,15 +87,32 @@ function ReportsPage() {
 
 function TrialReport() {
   const r = trialBalance();
+  const handleExport = () =>
+    downloadCSV(
+      `ميزان-المراجعة-${todayISO()}`,
+      ["الرمز", "الحساب", "مدين", "دائن"],
+      [
+        ...r.rows.map((row) => [
+          row.account.code,
+          row.account.nameAr,
+          row.debit,
+          row.credit,
+        ]),
+        ["", "الإجمالي", r.totalDebit, r.totalCredit],
+      ],
+    );
   return (
     <Card>
       <div className="mb-3 flex items-center justify-between">
         <h3 className="text-base font-semibold">ميزان المراجعة</h3>
-        <span
-          className={`rounded-md px-2 py-0.5 text-xs ${r.balanced ? "bg-cafe-success/15 text-cafe-success" : "bg-cafe-danger/15 text-cafe-danger"}`}
-        >
-          {r.balanced ? "✅ متوازن" : "❌ غير متوازن"}
-        </span>
+        <div className="flex items-center gap-2">
+          <ExportCsvButton onExport={handleExport} />
+          <span
+            className={`rounded-md px-2 py-0.5 text-xs ${r.balanced ? "bg-cafe-success/15 text-cafe-success" : "bg-cafe-danger/15 text-cafe-danger"}`}
+          >
+            {r.balanced ? "✅ متوازن" : "❌ غير متوازن"}
+          </span>
+        </div>
       </div>
       <table className="w-full text-sm">
         <thead className="text-xs text-muted-foreground">
@@ -150,9 +186,24 @@ function BalanceReport() {
 function IncomeReport() {
   const i = incomeStatement();
   const net = i.net;
+  const handleExport = () =>
+    downloadCSV(
+      `قائمة-الدخل-${todayISO()}`,
+      ["البند", "المبلغ"],
+      [
+        ...i.revRows.map((r) => [r.account.nameAr, r.balance]),
+        ["إجمالي الإيرادات", i.totalRev],
+        ...i.expRows.map((r) => [r.account.nameAr, r.balance]),
+        ["إجمالي المصروفات", i.totalExp],
+        [net >= 0 ? "صافي الربح" : "صافي الخسارة", net],
+      ],
+    );
   return (
     <Card>
-      <h3 className="mb-3 text-base font-semibold">قائمة الدخل</h3>
+      <div className="mb-3 flex items-center justify-between">
+        <h3 className="text-base font-semibold">قائمة الدخل</h3>
+        <ExportCsvButton onExport={handleExport} />
+      </div>
       <section className="mb-4">
         <h4 className="mb-2 text-sm font-semibold text-cafe-success">الإيرادات</h4>
         {i.revRows.map((r) => (
@@ -192,9 +243,10 @@ function LedgerReport() {
   const accounts = useStore(accountsStore);
   const [id, setId] = useState(accounts.find((a) => !a.isParent)?.id || "");
   const stmt = id ? getAccountStatement(id) : [];
+  const account = accounts.find((a) => a.id === id);
   return (
     <Card>
-      <div className="mb-3 flex items-center gap-2">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
         <select
           value={id}
           onChange={(e) => setId(e.target.value)}
@@ -208,6 +260,9 @@ function LedgerReport() {
               </option>
             ))}
         </select>
+        <ExportCsvButton
+          onExport={() => exportStatement(`دفتر-الأستاذ-${account?.nameAr ?? id}`, stmt)}
+        />
       </div>
       <StatementTable rows={stmt} />
     </Card>
@@ -235,9 +290,19 @@ function PartyStatement({ kind }: { kind: "customer" | "supplier" }) {
             </option>
           ))}
         </select>
-        <div className="text-end">
-          <div className="text-xs text-muted-foreground">الرصيد الحالي</div>
-          <div className="text-lg font-bold text-cafe-gold">{formatCurrency(balance)}</div>
+        <div className="flex items-center gap-3">
+          <ExportCsvButton
+            onExport={() =>
+              exportStatement(
+                `${kind === "customer" ? "كشف-عميل" : "كشف-مورد"}-${party?.name ?? ""}`,
+                stmt,
+              )
+            }
+          />
+          <div className="text-end">
+            <div className="text-xs text-muted-foreground">الرصيد الحالي</div>
+            <div className="text-lg font-bold text-cafe-gold">{formatCurrency(balance)}</div>
+          </div>
         </div>
       </div>
       <StatementTable rows={stmt} />
@@ -265,9 +330,14 @@ function WalletReport() {
             </option>
           ))}
         </select>
-        <div className="text-end">
-          <div className="text-xs text-muted-foreground">الرصيد</div>
-          <div className="text-lg font-bold text-cafe-gold">{formatCurrency(balance)}</div>
+        <div className="flex items-center gap-3">
+          <ExportCsvButton
+            onExport={() => exportStatement(`حركة-محفظة-${w?.name ?? ""}`, stmt)}
+          />
+          <div className="text-end">
+            <div className="text-xs text-muted-foreground">الرصيد</div>
+            <div className="text-lg font-bold text-cafe-gold">{formatCurrency(balance)}</div>
+          </div>
         </div>
       </div>
       <StatementTable rows={stmt} />
@@ -279,9 +349,21 @@ function InventoryReport() {
   useStore(productsStore);
   useStore(journalStore);
   const r = inventoryReport();
+  const handleExport = () =>
+    downloadCSV(
+      `تقرير-المخزون-${todayISO()}`,
+      ["المنتج", "الكمية", "التكلفة", "القيمة"],
+      [
+        ...r.rows.map((row) => [row.product.name, row.qty, row.product.cost, row.value]),
+        ["إجمالي قيمة المخزون", "", "", r.total],
+      ],
+    );
   return (
     <Card>
-      <h3 className="mb-3 text-base font-semibold">تقرير المخزون</h3>
+      <div className="mb-3 flex items-center justify-between">
+        <h3 className="text-base font-semibold">تقرير المخزون</h3>
+        <ExportCsvButton onExport={handleExport} />
+      </div>
       {r.rows.length === 0 ? (
         <Empty>لا منتجات</Empty>
       ) : (
