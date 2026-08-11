@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { useStore } from "@/lib/storage";
 import { accountsStore, journalStore } from "@/lib/appStore";
 import { Card, PageHeader, Empty, NoAccess } from "@/components/common/PageHeader";
+import { useConfirm } from "@/components/common/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -42,8 +43,31 @@ function ChartPage() {
   const [open, setOpen] = useState(false);
   const [edit, setEdit] = useState<Account | null>(null);
   const [view, setView] = useState<Account | null>(null);
+  const { confirm, confirmDialog } = useConfirm();
 
   if (!can(user?.role, "chart.manage")) return <NoAccess />;
+
+  const handleDelete = (a: Account) => {
+    if (a.isParent) {
+      toast.error("احذف الحسابات الفرعية أولاً");
+      return;
+    }
+    const hasMovements = journalStore
+      .get()
+      .some((e) => e.lines.some((l) => l.accountId === a.id));
+    if (hasMovements) {
+      toast.error("احذف حركات الحساب أولاً");
+      return;
+    }
+    confirm({
+      title: `حذف الحساب ${a.nameAr}؟`,
+      description: "لا يمكن التراجع عن حذف الحساب.",
+      onConfirm: () => {
+        accountsStore.set((p) => p.filter((x) => x.id !== a.id));
+        toast.success("تم الحذف");
+      },
+    });
+  };
 
   const filtered = accounts
     .filter(
@@ -154,26 +178,12 @@ function ChartPage() {
           </table>
         </div>
       </Card>
+      {confirmDialog}
       {open && <AccountDialog onClose={() => setOpen(false)} />}
       {edit && <AccountDialog account={edit} onClose={() => setEdit(null)} />}
       {view && <AccountStatementDialog account={view} onClose={() => setView(null)} />}
     </div>
   );
-}
-
-function handleDelete(a: Account) {
-  if (a.isParent) {
-    toast.error("احذف الحسابات الفرعية أولاً");
-    return;
-  }
-  const hasMovements = journalStore.get().some((e) => e.lines.some((l) => l.accountId === a.id));
-  if (hasMovements) {
-    toast.error("احذف حركات الحساب أولاً");
-    return;
-  }
-  if (!confirm(`حذف الحساب ${a.nameAr}؟`)) return;
-  accountsStore.set((p) => p.filter((x) => x.id !== a.id));
-  toast.success("تم الحذف");
 }
 
 function AccountDialog({ account, onClose }: { account?: Account; onClose: () => void }) {

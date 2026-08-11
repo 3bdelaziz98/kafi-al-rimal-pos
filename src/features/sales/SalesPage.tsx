@@ -3,6 +3,7 @@ import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Card, PageHeader, Empty } from "@/components/common/PageHeader";
 import { SearchInput } from "@/components/common/SearchInput";
+import { useConfirm } from "@/components/common/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { useCurrentUser } from "@/lib/auth";
 import { can } from "@/lib/permissions";
@@ -15,6 +16,7 @@ import type { SalesInvoice } from "@/lib/types";
 export function SalesPage() {
   const { sales, customers, products, deleteSale } = useSales();
   const user = useCurrentUser();
+  const { confirm, confirmDialog } = useConfirm();
   const [search, setSearch] = useState("");
   const [openNew, setOpenNew] = useState(false);
   const [detail, setDetail] = useState<SalesInvoice | null>(null);
@@ -31,12 +33,16 @@ export function SalesPage() {
     })
     .sort((a, b) => b.reference.localeCompare(a.reference));
 
-  const handleDelete = (s: SalesInvoice) => {
-    if (!confirm(`حذف الفاتورة ${s.reference}؟`)) return;
-    deleteSale(s);
-    toast.success("تم حذف الفاتورة");
-    setDetail(null);
-  };
+  const handleDelete = (s: SalesInvoice) =>
+    confirm({
+      title: `حذف الفاتورة ${s.reference}؟`,
+      description: "سيُحذف قيدها من دفتر اليومية أيضاً، ولا يمكن التراجع.",
+      onConfirm: () => {
+        deleteSale(s);
+        toast.success("تم حذف الفاتورة");
+        setDetail(null);
+      },
+    });
 
   const handleEdit = (s: SalesInvoice) => {
     // يفتح النموذج مملوءاً؛ الأصل يُستبدل فقط بعد نجاح الحفظ
@@ -94,6 +100,7 @@ export function SalesPage() {
         )}
       </Card>
 
+      {confirmDialog}
       {openNew && <SaleFormDialog onClose={() => setOpenNew(false)} />}
       {editFrom && <SaleFormDialog prefill={editFrom} onClose={() => setEditFrom(null)} />}
       {detail && (

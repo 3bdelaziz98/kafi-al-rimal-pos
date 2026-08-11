@@ -3,6 +3,7 @@ import { Plus, Trash2, Pencil, AlertTriangle, Settings as Cog } from "lucide-rea
 import { toast } from "sonner";
 import { Card, PageHeader, Empty, NoAccess } from "@/components/common/PageHeader";
 import { SearchInput } from "@/components/common/SearchInput";
+import { useConfirm } from "@/components/common/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/formatters";
 import { useCurrentUser } from "@/lib/auth";
@@ -16,6 +17,7 @@ import type { Product } from "@/lib/types";
 export function InventoryPage() {
   const user = useCurrentUser();
   const { products, categories, lowStockThreshold, stockQty, deleteProduct } = useInventory();
+  const { confirm, confirmDialog } = useConfirm();
   const [search, setSearch] = useState("");
   const [activeCat, setActiveCat] = useState("all");
   const [editing, setEditing] = useState<Product | null>(null);
@@ -31,11 +33,15 @@ export function InventoryPage() {
     return true;
   });
 
-  const handleDelete = (p: Product) => {
-    if (!confirm(`حذف ${p.name}؟`)) return;
-    deleteProduct(p.id);
-    toast.success("تم الحذف");
-  };
+  const handleDelete = (p: Product) =>
+    confirm({
+      title: `حذف ${p.name}؟`,
+      description: "لا يمكن التراجع عن حذف المنتج.",
+      onConfirm: () => {
+        deleteProduct(p.id);
+        toast.success("تم الحذف");
+      },
+    });
 
   return (
     <div>
@@ -222,6 +228,7 @@ export function InventoryPage() {
         )}
       </Card>
 
+      {confirmDialog}
       {openNew && <ProductFormDialog onClose={() => setOpenNew(false)} />}
       {editing && <ProductFormDialog product={editing} onClose={() => setEditing(null)} />}
       {catManage && <CategoryManageDialog onClose={() => setCatManage(false)} />}

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { useStore } from "@/lib/storage";
 import { customersStore, suppliersStore, journalStore, syncDynamicAccounts } from "@/lib/appStore";
 import { Card, PageHeader, Empty, NoAccess } from "@/components/common/PageHeader";
+import { useConfirm } from "@/components/common/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -109,6 +110,7 @@ function PartyCard({
   const entries = useStore(journalStore);
   const bal = getBalance(party.accountId);
   const stmt = getAccountStatement(party.accountId);
+  const { confirm, confirmDialog } = useConfirm();
 
   const handleDelete = () => {
     const has = entries.some((e) => e.lines.some((l) => l.accountId === party.accountId));
@@ -116,14 +118,20 @@ function PartyCard({
       toast.error("لا يمكن حذف جهة لها حركات مالية");
       return;
     }
-    if (!confirm(`حذف ${party.name}؟`)) return;
-    if (kind === "customers") customersStore.set((p) => p.filter((x) => x.id !== party.id));
-    else suppliersStore.set((p) => p.filter((x) => x.id !== party.id));
-    toast.success("تم الحذف");
+    confirm({
+      title: `حذف ${party.name}؟`,
+      description: "لا يمكن التراجع عن حذف الجهة.",
+      onConfirm: () => {
+        if (kind === "customers") customersStore.set((p) => p.filter((x) => x.id !== party.id));
+        else suppliersStore.set((p) => p.filter((x) => x.id !== party.id));
+        toast.success("تم الحذف");
+      },
+    });
   };
 
   return (
     <div className="rounded-xl border border-border bg-card">
+      {confirmDialog}
       <button
         onClick={onToggle}
         className="flex w-full items-center justify-between p-3 text-start"

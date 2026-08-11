@@ -12,6 +12,7 @@ import {
   accountsStore,
 } from "@/lib/appStore";
 import { Card, PageHeader, NoAccess } from "@/components/common/PageHeader";
+import { useConfirm } from "@/components/common/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -50,23 +51,26 @@ function SettingsPage() {
 
 function BackupCard() {
   const fileRef = useRef<HTMLInputElement>(null);
+  const { confirm, confirmDialog } = useConfirm();
 
   const handleImport = (file: File) => {
     const reader = new FileReader();
     reader.onload = () => {
       const raw = String(reader.result ?? "");
-      if (
-        !confirm(
-          "استيراد النسخة الاحتياطية سيستبدل كل البيانات الحالية (الفواتير، القيود، المنتجات…). هل أنت متأكد؟",
-        )
-      )
-        return;
-      const result = restoreBackup(raw);
-      if (result.ok) {
-        toast.success("تم استيراد النسخة الاحتياطية بنجاح");
-      } else {
-        toast.error(result.error);
-      }
+      confirm({
+        title: "استيراد النسخة الاحتياطية؟",
+        description:
+          "سيستبدل الاستيراد كل البيانات الحالية (الفواتير، القيود، المنتجات…) ولا يمكن التراجع.",
+        confirmLabel: "استيراد واستبدال",
+        onConfirm: () => {
+          const result = restoreBackup(raw);
+          if (result.ok) {
+            toast.success("تم استيراد النسخة الاحتياطية بنجاح");
+          } else {
+            toast.error(result.error);
+          }
+        },
+      });
     };
     reader.onerror = () => toast.error("تعذّرت قراءة الملف");
     reader.readAsText(file);
@@ -74,6 +78,7 @@ function BackupCard() {
 
   return (
     <Card className="mt-4">
+      {confirmDialog}
       <h3 className="mb-1 text-base font-semibold">النسخ الاحتياطي</h3>
       <p className="mb-3 text-xs text-muted-foreground">
         البيانات محفوظة على هذا الجهاز فقط. صدّر نسخة احتياطية بشكل دوري لحمايتها من الفقدان.
@@ -156,6 +161,7 @@ function UsersCard() {
   const users = useStore(usersStore);
   const [edit, setEdit] = useState<User | null>(null);
   const [open, setOpen] = useState(false);
+  const { confirm, confirmDialog } = useConfirm();
 
   const handleDelete = (u: User) => {
     const admins = users.filter((x) => x.role === "Admin");
@@ -163,13 +169,19 @@ function UsersCard() {
       toast.error("لا يمكن حذف آخر مدير");
       return;
     }
-    if (!confirm(`حذف ${u.name}؟`)) return;
-    usersStore.set((p) => p.filter((x) => x.id !== u.id));
-    toast.success("تم");
+    confirm({
+      title: `حذف المستخدم ${u.name}؟`,
+      description: "لا يمكن التراجع عن حذف المستخدم.",
+      onConfirm: () => {
+        usersStore.set((p) => p.filter((x) => x.id !== u.id));
+        toast.success("تم");
+      },
+    });
   };
 
   return (
     <Card className="mb-4">
+      {confirmDialog}
       <div className="mb-3 flex items-center justify-between">
         <h3 className="text-base font-semibold">إدارة المستخدمين</h3>
         <Button
@@ -309,6 +321,7 @@ function WalletsCard() {
   useStore(journalStore);
   const [name, setName] = useState("");
   const [edit, setEdit] = useState<Wallet | null>(null);
+  const { confirm, confirmDialog } = useConfirm();
 
   const handleAdd = () => {
     if (!name.trim()) return;
@@ -335,14 +348,20 @@ function WalletsCard() {
       toast.error("لا يمكن حذف محفظة لها حركات");
       return;
     }
-    if (!confirm(`حذف ${w.name}؟`)) return;
-    walletsStore.set((p) => p.filter((x) => x.id !== w.id));
-    accountsStore.set((p) => p.filter((a) => a.id !== w.accountId));
-    toast.success("تم");
+    confirm({
+      title: `حذف المحفظة ${w.name}؟`,
+      description: "سيُحذف حسابها من دليل الحسابات أيضاً.",
+      onConfirm: () => {
+        walletsStore.set((p) => p.filter((x) => x.id !== w.id));
+        accountsStore.set((p) => p.filter((a) => a.id !== w.accountId));
+        toast.success("تم");
+      },
+    });
   };
 
   return (
     <Card className="mb-4">
+      {confirmDialog}
       <h3 className="mb-3 text-base font-semibold">المحافظ والصناديق</h3>
       <table className="w-full text-sm">
         <thead className="text-xs text-muted-foreground">

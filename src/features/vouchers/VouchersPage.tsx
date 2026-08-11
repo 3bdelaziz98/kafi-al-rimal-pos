@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Card, PageHeader, Empty } from "@/components/common/PageHeader";
+import { useConfirm } from "@/components/common/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { formatCurrency, formatDate } from "@/lib/formatters";
 import { useCurrentUser } from "@/lib/auth";
@@ -14,6 +15,7 @@ import type { Voucher } from "@/lib/types";
 export function VouchersPage() {
   const user = useCurrentUser();
   const { vouchers, customers, suppliers, wallets, deleteVoucher } = useVouchers();
+  const { confirm, confirmDialog } = useConfirm();
   const [tab, setTab] = useState<"all" | "receipt" | "spend" | "transfer">("all");
   const [openNew, setOpenNew] = useState(false);
 
@@ -43,11 +45,15 @@ export function VouchersPage() {
     return v.notes || "-";
   };
 
-  const handleDelete = (v: Voucher) => {
-    if (!confirm("حذف السند؟")) return;
-    deleteVoucher(v);
-    toast.success("تم الحذف");
-  };
+  const handleDelete = (v: Voucher) =>
+    confirm({
+      title: `حذف السند ${v.reference}؟`,
+      description: "سيُحذف قيده من دفتر اليومية أيضاً، ولا يمكن التراجع.",
+      onConfirm: () => {
+        deleteVoucher(v);
+        toast.success("تم الحذف");
+      },
+    });
 
   return (
     <div>
@@ -127,6 +133,7 @@ export function VouchersPage() {
           </div>
         )}
       </Card>
+      {confirmDialog}
       {openNew && <VoucherFormDialog onClose={() => setOpenNew(false)} />}
     </div>
   );

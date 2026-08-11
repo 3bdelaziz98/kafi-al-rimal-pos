@@ -11,6 +11,7 @@ import {
   productsStore,
 } from "@/lib/appStore";
 import { Card, PageHeader, NoAccess } from "@/components/common/PageHeader";
+import { useConfirm } from "@/components/common/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -49,6 +50,7 @@ function OpeningBalancesPage() {
   const [inventoryRows, setInventoryRows] = useState<{ id: string; qty: number; cost: number }[]>(
     [],
   );
+  const { confirm, confirmDialog } = useConfirm();
 
   if (!can(user?.role, "opening.edit")) return <NoAccess />;
 
@@ -62,7 +64,14 @@ function OpeningBalancesPage() {
 
   const handleSave = (force = false) => {
     if (Math.abs(diff) > 0.01 && !force) {
-      if (!confirm(`الفرق: ${formatCurrency(diff)} — هل تريد الحفظ على أي حال؟`)) return;
+      confirm({
+        title: "الأرصدة غير متوازنة",
+        description: `الفرق: ${formatCurrency(diff)} — سيوازَن تلقائياً عبر حساب الأرصدة الافتتاحية. هل تريد الحفظ على أي حال؟`,
+        confirmLabel: "حفظ على أي حال",
+        destructive: false,
+        onConfirm: () => handleSave(true),
+      });
+      return;
     }
     try {
       postOpeningBalances({
@@ -97,6 +106,7 @@ function OpeningBalancesPage() {
 
   return (
     <div>
+      {confirmDialog}
       <PageHeader
         title="الأرصدة الافتتاحية"
         subtitle={locked ? "محفوظ" : "إدخال جديد"}
