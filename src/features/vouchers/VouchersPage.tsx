@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Card, PageHeader, Empty } from "@/components/common/PageHeader";
+import { useConfirm } from "@/components/common/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { formatCurrency, formatDate } from "@/lib/formatters";
 import { useCurrentUser } from "@/lib/auth";
@@ -14,6 +15,7 @@ import type { Voucher } from "@/lib/types";
 export function VouchersPage() {
   const user = useCurrentUser();
   const { vouchers, customers, suppliers, wallets, deleteVoucher } = useVouchers();
+  const { confirm, confirmDialog } = useConfirm();
   const [tab, setTab] = useState<"all" | "receipt" | "spend" | "transfer">("all");
   const [openNew, setOpenNew] = useState(false);
 
@@ -43,11 +45,15 @@ export function VouchersPage() {
     return v.notes || "-";
   };
 
-  const handleDelete = (v: Voucher) => {
-    if (!confirm("حذف السند؟")) return;
-    deleteVoucher(v);
-    toast.success("تم الحذف");
-  };
+  const handleDelete = (v: Voucher) =>
+    confirm({
+      title: `حذف السند ${v.reference}؟`,
+      description: "سيُحذف قيده من دفتر اليومية أيضاً، ولا يمكن التراجع.",
+      onConfirm: () => {
+        deleteVoucher(v);
+        toast.success("تم الحذف");
+      },
+    });
 
   return (
     <div>
@@ -86,47 +92,82 @@ export function VouchersPage() {
         {filtered.length === 0 ? (
           <Empty>لا توجد سندات</Empty>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="text-xs text-muted-foreground">
-                <tr className="border-b border-border">
-                  <th className="px-2 py-2 text-start">المرجع</th>
-                  <th className="px-2 py-2 text-start">النوع</th>
-                  <th className="px-2 py-2 text-start">الجهة</th>
-                  <th className="px-2 py-2 text-end">المبلغ</th>
-                  <th className="px-2 py-2 text-start">التاريخ</th>
-                  {canDel && <th />}
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((v) => (
-                  <tr key={v.id} className="border-b border-border/60">
-                    <td className="px-2 py-2 font-mono">{v.reference}</td>
-                    <td className="px-2 py-2">
-                      <span className="rounded-md bg-cafe-gold/15 px-2 py-0.5 text-xs">
-                        {VOUCHER_TYPE_LABEL[v.type]}
-                      </span>
-                    </td>
-                    <td className="px-2 py-2">{partyName(v)}</td>
-                    <td className="px-2 py-2 text-end font-semibold">{formatCurrency(v.amount)}</td>
-                    <td className="px-2 py-2">{formatDate(v.date)}</td>
-                    {canDel && (
-                      <td className="px-2 py-2 text-end">
+          <>
+            {/* جوال: بطاقات */}
+            <div className="grid gap-2 sm:hidden">
+              {filtered.map((v) => (
+                <div key={v.id} className="rounded-xl border border-border bg-card p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs">{v.reference}</span>
+                    <span className="text-xs text-muted-foreground">{formatDate(v.date)}</span>
+                  </div>
+                  <div className="mt-1 truncate text-sm font-semibold">{partyName(v)}</div>
+                  <div className="mt-2 flex items-center justify-between gap-2">
+                    <span className="rounded-md bg-cafe-gold/15 px-2 py-0.5 text-xs">
+                      {VOUCHER_TYPE_LABEL[v.type]}
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <span className="font-semibold">{formatCurrency(v.amount)}</span>
+                      {canDel && (
                         <button
                           onClick={() => handleDelete(v)}
                           className="rounded-md p-1.5 text-cafe-danger hover:bg-cafe-danger/10"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
-                      </td>
-                    )}
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* سطح المكتب: جدول */}
+            <div className="hidden overflow-x-auto sm:block">
+              <table className="w-full text-sm">
+                <thead className="text-xs text-muted-foreground">
+                  <tr className="border-b border-border">
+                    <th className="px-2 py-2 text-start">المرجع</th>
+                    <th className="px-2 py-2 text-start">النوع</th>
+                    <th className="px-2 py-2 text-start">الجهة</th>
+                    <th className="px-2 py-2 text-end">المبلغ</th>
+                    <th className="px-2 py-2 text-start">التاريخ</th>
+                    {canDel && <th />}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {filtered.map((v) => (
+                    <tr key={v.id} className="border-b border-border/60">
+                      <td className="px-2 py-2 font-mono">{v.reference}</td>
+                      <td className="px-2 py-2">
+                        <span className="rounded-md bg-cafe-gold/15 px-2 py-0.5 text-xs">
+                          {VOUCHER_TYPE_LABEL[v.type]}
+                        </span>
+                      </td>
+                      <td className="px-2 py-2">{partyName(v)}</td>
+                      <td className="px-2 py-2 text-end font-semibold">
+                        {formatCurrency(v.amount)}
+                      </td>
+                      <td className="px-2 py-2">{formatDate(v.date)}</td>
+                      {canDel && (
+                        <td className="px-2 py-2 text-end">
+                          <button
+                            onClick={() => handleDelete(v)}
+                            className="rounded-md p-1.5 text-cafe-danger hover:bg-cafe-danger/10"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </Card>
+      {confirmDialog}
       {openNew && <VoucherFormDialog onClose={() => setOpenNew(false)} />}
     </div>
   );

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { useStore } from "@/lib/storage";
 import { journalStore, accountsStore } from "@/lib/appStore";
 import { Card, PageHeader, Empty, NoAccess } from "@/components/common/PageHeader";
+import { useConfirm } from "@/components/common/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -52,6 +53,7 @@ function JournalPage() {
   const [accountFilter, setAccountFilter] = useState("");
   const [openNew, setOpenNew] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
+  const { confirm, confirmDialog } = useConfirm();
 
   const filtered = useMemo(() => {
     let res = entries;
@@ -199,12 +201,16 @@ function JournalPage() {
                         )}
                         {e.source === "manual" && canWrite && (
                           <button
-                            onClick={() => {
-                              if (confirm("حذف القيد؟")) {
-                                deleteEntry(e.id);
-                                toast.success("تم الحذف");
-                              }
-                            }}
+                            onClick={() =>
+                              confirm({
+                                title: `حذف القيد ${e.reference}؟`,
+                                description: "لا يمكن التراجع عن حذف القيد.",
+                                onConfirm: () => {
+                                  deleteEntry(e.id);
+                                  toast.success("تم الحذف");
+                                },
+                              })
+                            }
                             className="rounded-md p-1.5 text-cafe-danger hover:bg-cafe-danger/10"
                           >
                             <Trash2 className="h-4 w-4" />
@@ -220,6 +226,7 @@ function JournalPage() {
         )}
       </Card>
 
+      {confirmDialog}
       {openNew && <ManualEntryDialog onClose={() => setOpenNew(false)} />}
     </div>
   );

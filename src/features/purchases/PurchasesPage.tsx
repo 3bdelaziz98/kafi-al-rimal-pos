@@ -3,6 +3,7 @@ import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Card, PageHeader, Empty, NoAccess } from "@/components/common/PageHeader";
 import { SearchInput } from "@/components/common/SearchInput";
+import { useConfirm } from "@/components/common/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { useCurrentUser } from "@/lib/auth";
 import { can } from "@/lib/permissions";
@@ -15,6 +16,7 @@ import type { PurchaseInvoice } from "@/lib/types";
 export function PurchasesPage() {
   const user = useCurrentUser();
   const { purchases, suppliers, products, wallets, deletePurchase } = usePurchases();
+  const { confirm, confirmDialog } = useConfirm();
   const [search, setSearch] = useState("");
   const [openNew, setOpenNew] = useState(false);
   const [detail, setDetail] = useState<PurchaseInvoice | null>(null);
@@ -31,12 +33,16 @@ export function PurchasesPage() {
     })
     .sort((a, b) => b.reference.localeCompare(a.reference));
 
-  const handleDelete = (p: PurchaseInvoice) => {
-    if (!confirm(`حذف الفاتورة ${p.reference}؟`)) return;
-    deletePurchase(p);
-    toast.success("تم الحذف");
-    setDetail(null);
-  };
+  const handleDelete = (p: PurchaseInvoice) =>
+    confirm({
+      title: `حذف الفاتورة ${p.reference}؟`,
+      description: "سيُحذف قيدها من دفتر اليومية أيضاً، ولا يمكن التراجع.",
+      onConfirm: () => {
+        deletePurchase(p);
+        toast.success("تم الحذف");
+        setDetail(null);
+      },
+    });
 
   const handleEdit = (p: PurchaseInvoice) => {
     // يفتح النموذج مملوءاً؛ الأصل يُستبدل فقط بعد نجاح الحفظ
@@ -88,6 +94,7 @@ export function PurchasesPage() {
           />
         )}
       </Card>
+      {confirmDialog}
       {openNew && <PurchaseFormDialog onClose={() => setOpenNew(false)} />}
       {editFrom && <PurchaseFormDialog prefill={editFrom} onClose={() => setEditFrom(null)} />}
       {detail && (

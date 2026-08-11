@@ -1,4 +1,5 @@
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Printer, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,6 +13,7 @@ import { formatCurrency, formatDate } from "@/lib/formatters";
 import { InvoiceItemsTable } from "@/features/invoices/components/InvoiceItemsTable";
 import { InvoiceTotals } from "@/features/invoices/components/InvoiceTotals";
 import { payTypeLabel } from "@/features/invoices/labels";
+import { printInvoice } from "@/features/invoices/printInvoice";
 import type { Party, Product, SalesInvoice } from "@/lib/types";
 
 export function SaleDetailDialog({
@@ -34,6 +36,26 @@ export function SaleDetailDialog({
   const party = invoice.customerId
     ? customers.find((c) => c.id === invoice.customerId)?.name
     : "نقدي";
+
+  const handlePrint = () => {
+    const ok = printInvoice({
+      kind: "sale",
+      reference: invoice.reference,
+      date: invoice.date,
+      partyName: party || "-",
+      items: invoice.items,
+      products,
+      subtotal: invoice.subtotal,
+      discount: invoice.discount,
+      total: invoice.total,
+      paymentType: invoice.paymentType,
+      cashAmount: invoice.cashAmount,
+      creditAmount: invoice.creditAmount,
+      tableNo: invoice.tableNo,
+    });
+    if (!ok) toast.error("اسمح للنوافذ المنبثقة بالفتح لتتمكن من الطباعة");
+  };
+
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent dir="rtl" className="max-w-lg max-h-[92vh] overflow-y-auto">
@@ -78,6 +100,9 @@ export function SaleDetailDialog({
         <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
           <Button variant="outline" onClick={onClose}>
             إغلاق
+          </Button>
+          <Button variant="outline" onClick={handlePrint}>
+            <Printer className="ms-1 h-4 w-4" /> طباعة
           </Button>
           {canEdit && (
             <>
