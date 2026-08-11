@@ -52,9 +52,7 @@ function ChartPage() {
       toast.error("احذف الحسابات الفرعية أولاً");
       return;
     }
-    const hasMovements = journalStore
-      .get()
-      .some((e) => e.lines.some((l) => l.accountId === a.id));
+    const hasMovements = journalStore.get().some((e) => e.lines.some((l) => l.accountId === a.id));
     if (hasMovements) {
       toast.error("احذف حركات الحساب أولاً");
       return;

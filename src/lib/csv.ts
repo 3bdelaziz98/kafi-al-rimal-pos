@@ -1,9 +1,5 @@
 /** تنزيل ملف CSV مع BOM كي يعرض Excel العربية بشكل صحيح. */
-export function downloadCSV(
-  filename: string,
-  headers: string[],
-  rows: (string | number)[][],
-) {
+export function downloadCSV(filename: string, headers: string[], rows: (string | number)[][]) {
   const esc = (v: string | number) => {
     const s = String(v ?? "");
     return /[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;

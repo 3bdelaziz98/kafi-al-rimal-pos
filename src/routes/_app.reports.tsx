@@ -92,12 +92,7 @@ function TrialReport() {
       `ميزان-المراجعة-${todayISO()}`,
       ["الرمز", "الحساب", "مدين", "دائن"],
       [
-        ...r.rows.map((row) => [
-          row.account.code,
-          row.account.nameAr,
-          row.debit,
-          row.credit,
-        ]),
+        ...r.rows.map((row) => [row.account.code, row.account.nameAr, row.debit, row.credit]),
         ["", "الإجمالي", r.totalDebit, r.totalCredit],
       ],
     );
@@ -331,9 +326,7 @@ function WalletReport() {
           ))}
         </select>
         <div className="flex items-center gap-3">
-          <ExportCsvButton
-            onExport={() => exportStatement(`حركة-محفظة-${w?.name ?? ""}`, stmt)}
-          />
+          <ExportCsvButton onExport={() => exportStatement(`حركة-محفظة-${w?.name ?? ""}`, stmt)} />
           <div className="text-end">
             <div className="text-xs text-muted-foreground">الرصيد</div>
             <div className="text-lg font-bold text-cafe-gold">{formatCurrency(balance)}</div>
