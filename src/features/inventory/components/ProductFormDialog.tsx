@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,7 +11,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { FieldError } from "@/components/common/FieldError";
+import { productDraftSchema } from "@/lib/schemas";
 import { useInventory } from "../hooks/useInventory";
+import type { ProductDraft } from "../inventoryService";
 import type { Product } from "@/lib/types";
 
 export function ProductFormDialog({
@@ -21,15 +25,24 @@ export function ProductFormDialog({
   onClose: () => void;
 }) {
   const { categories, saveProduct } = useInventory();
-  const [name, setName] = useState(product?.name || "");
-  const [categoryId, setCategoryId] = useState(product?.categoryId || categories[0]?.id || "");
-  const [unit, setUnit] = useState(product?.unit || "كوب");
-  const [cost, setCost] = useState(product?.cost || 0);
-  const [price, setPrice] = useState(product?.price || 0);
-  const [openingQty, setOpeningQty] = useState(product?.openingQty || 0);
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<ProductDraft>({
+    resolver: zodResolver(productDraftSchema),
+    defaultValues: {
+      name: product?.name ?? "",
+      categoryId: product?.categoryId ?? categories[0]?.id ?? "",
+      unit: product?.unit ?? "كوب",
+      cost: product?.cost ?? 0,
+      price: product?.price ?? 0,
+      openingQty: product?.openingQty ?? 0,
+    },
+  });
 
-  const onSave = () => {
-    const result = saveProduct({ name, categoryId, unit, cost, price, openingQty }, product);
+  const onSubmit = (draft: ProductDraft) => {
+    const result = saveProduct(draft, product);
     if (!result.ok) {
       toast.error(result.error);
       return;
@@ -44,17 +57,17 @@ export function ProductFormDialog({
         <DialogHeader>
           <DialogTitle>{product ? "تعديل منتج" : "منتج جديد"}</DialogTitle>
         </DialogHeader>
-        <div className="space-y-3">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
           <div>
             <Label className="text-xs">الاسم</Label>
-            <Input value={name} onChange={(e) => setName(e.target.value)} />
+            <Input {...register("name")} />
+            <FieldError message={errors.name?.message} />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
               <Label className="text-xs">الفئة</Label>
               <select
-                value={categoryId}
-                onChange={(e) => setCategoryId(e.target.value)}
+                {...register("categoryId")}
                 className="mt-1 w-full rounded-md border border-input bg-background p-2 text-sm"
               >
                 {categories.map((c) => (
@@ -63,10 +76,12 @@ export function ProductFormDialog({
                   </option>
                 ))}
               </select>
+              <FieldError message={errors.categoryId?.message} />
             </div>
             <div>
               <Label className="text-xs">الوحدة</Label>
-              <Input value={unit} onChange={(e) => setUnit(e.target.value)} />
+              <Input {...register("unit")} />
+              <FieldError message={errors.unit?.message} />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2">
@@ -74,39 +89,42 @@ export function ProductFormDialog({
               <Label className="text-xs">سعر التكلفة</Label>
               <Input
                 type="number"
-                value={cost || ""}
-                onChange={(e) => setCost(Number(e.target.value) || 0)}
+                step="any"
                 placeholder="0.00"
+                {...register("cost", { valueAsNumber: true })}
               />
+              <FieldError message={errors.cost?.message} />
             </div>
             <div>
               <Label className="text-xs">سعر البيع</Label>
               <Input
                 type="number"
-                value={price || ""}
-                onChange={(e) => setPrice(Number(e.target.value) || 0)}
+                step="any"
                 placeholder="0.00"
+                {...register("price", { valueAsNumber: true })}
               />
+              <FieldError message={errors.price?.message} />
             </div>
           </div>
           <div>
             <Label className="text-xs">كمية افتتاحية</Label>
             <Input
               type="number"
-              value={openingQty || ""}
-              onChange={(e) => setOpeningQty(Number(e.target.value) || 0)}
+              step="any"
               placeholder="0"
+              {...register("openingQty", { valueAsNumber: true })}
             />
+            <FieldError message={errors.openingQty?.message} />
           </div>
-        </div>
-        <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
-          <Button variant="outline" onClick={onClose}>
-            إلغاء
-          </Button>
-          <Button onClick={onSave} className="bg-cafe-gold text-cafe-ink hover:bg-cafe-gold-light">
-            حفظ
-          </Button>
-        </DialogFooter>
+          <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
+            <Button type="button" variant="outline" onClick={onClose}>
+              إلغاء
+            </Button>
+            <Button type="submit" className="bg-cafe-gold text-cafe-ink hover:bg-cafe-gold-light">
+              حفظ
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );

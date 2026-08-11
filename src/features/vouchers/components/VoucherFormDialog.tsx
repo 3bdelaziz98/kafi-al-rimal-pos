@@ -1,4 +1,6 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,37 +13,43 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { FieldError } from "@/components/common/FieldError";
 import { formatCurrency, todayDDMMYYYY } from "@/lib/formatters";
+import { voucherDraftSchema } from "@/lib/schemas";
 import { useVouchers } from "../hooks/useVouchers";
-import type { VoucherType } from "@/lib/types";
+import type { VoucherDraft } from "../vouchersService";
 
 export function VoucherFormDialog({ onClose }: { onClose: () => void }) {
   const { customers, suppliers, wallets, expenseAccounts, previewReference, saveVoucher } =
     useVouchers();
 
-  const [type, setType] = useState<VoucherType>("receipt");
-  const [amount, setAmount] = useState(0);
-  const [partyId, setPartyId] = useState("");
-  const [walletId, setWalletId] = useState(wallets[0]?.id || "");
-  const [fromWalletId, setFromWalletId] = useState(wallets[0]?.id || "");
-  const [toWalletId, setToWalletId] = useState(wallets[1]?.id || "");
-  const [expenseAccountId, setExpenseAccountId] = useState("6300");
-  const [notes, setNotes] = useState("");
+  const {
+    register,
+    handleSubmit,
+    watch,
+    formState: { errors },
+  } = useForm<VoucherDraft>({
+    resolver: zodResolver(voucherDraftSchema),
+    defaultValues: {
+      type: "receipt",
+      amount: 0,
+      partyId: "",
+      walletId: wallets[0]?.id ?? "",
+      fromWalletId: wallets[0]?.id ?? "",
+      toWalletId: wallets[1]?.id ?? "",
+      expenseAccountId: "6300",
+      notes: "",
+    },
+  });
+
+  const type = watch("type");
+  const amount = watch("amount");
 
   const today = todayDDMMYYYY();
   const reference = useMemo(() => previewReference(today), [today, previewReference]);
 
-  const onSave = () => {
-    const result = saveVoucher({
-      type,
-      amount,
-      partyId: partyId || undefined,
-      walletId,
-      fromWalletId,
-      toWalletId,
-      expenseAccountId,
-      notes,
-    });
+  const onSubmit = (draft: VoucherDraft) => {
+    const result = saveVoucher({ ...draft, partyId: draft.partyId || undefined });
     if (!result.ok) {
       toast.error(result.error);
       return;
@@ -57,12 +65,11 @@ export function VoucherFormDialog({ onClose }: { onClose: () => void }) {
           <DialogTitle>سند جديد</DialogTitle>
           <DialogDescription className="font-mono text-xs">{reference}</DialogDescription>
         </DialogHeader>
-        <div className="space-y-3">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
           <div>
             <Label className="text-xs">نوع السند</Label>
             <select
-              value={type}
-              onChange={(e) => setType(e.target.value as VoucherType)}
+              {...register("type")}
               className="mt-1 w-full rounded-md border border-input bg-background p-2 text-sm"
             >
               <option value="receipt">قبض من عميل</option>
@@ -77,8 +84,7 @@ export function VoucherFormDialog({ onClose }: { onClose: () => void }) {
             <div>
               <Label className="text-xs">العميل</Label>
               <select
-                value={partyId}
-                onChange={(e) => setPartyId(e.target.value)}
+                {...register("partyId")}
                 className="mt-1 w-full rounded-md border border-input bg-background p-2 text-sm"
               >
                 <option value="">— اختر —</option>
@@ -88,14 +94,14 @@ export function VoucherFormDialog({ onClose }: { onClose: () => void }) {
                   </option>
                 ))}
               </select>
+              <FieldError message={errors.partyId?.message} />
             </div>
           )}
           {type === "pay_supplier" && (
             <div>
               <Label className="text-xs">المورد</Label>
               <select
-                value={partyId}
-                onChange={(e) => setPartyId(e.target.value)}
+                {...register("partyId")}
                 className="mt-1 w-full rounded-md border border-input bg-background p-2 text-sm"
               >
                 <option value="">— اختر —</option>
@@ -105,14 +111,14 @@ export function VoucherFormDialog({ onClose }: { onClose: () => void }) {
                   </option>
                 ))}
               </select>
+              <FieldError message={errors.partyId?.message} />
             </div>
           )}
           {type === "pay_expense" && (
             <div>
               <Label className="text-xs">حساب المصروف</Label>
               <select
-                value={expenseAccountId}
-                onChange={(e) => setExpenseAccountId(e.target.value)}
+                {...register("expenseAccountId")}
                 className="mt-1 w-full rounded-md border border-input bg-background p-2 text-sm"
               >
                 {expenseAccounts.map((a) => (
@@ -121,6 +127,7 @@ export function VoucherFormDialog({ onClose }: { onClose: () => void }) {
                   </option>
                 ))}
               </select>
+              <FieldError message={errors.expenseAccountId?.message} />
             </div>
           )}
 
@@ -128,8 +135,7 @@ export function VoucherFormDialog({ onClose }: { onClose: () => void }) {
             <div>
               <Label className="text-xs">الصندوق / المحفظة</Label>
               <select
-                value={walletId}
-                onChange={(e) => setWalletId(e.target.value)}
+                {...register("walletId")}
                 className="mt-1 w-full rounded-md border border-input bg-background p-2 text-sm"
               >
                 {wallets.map((w) => (
@@ -138,6 +144,7 @@ export function VoucherFormDialog({ onClose }: { onClose: () => void }) {
                   </option>
                 ))}
               </select>
+              <FieldError message={errors.walletId?.message} />
             </div>
           )}
 
@@ -146,8 +153,7 @@ export function VoucherFormDialog({ onClose }: { onClose: () => void }) {
               <div>
                 <Label className="text-xs">من</Label>
                 <select
-                  value={fromWalletId}
-                  onChange={(e) => setFromWalletId(e.target.value)}
+                  {...register("fromWalletId")}
                   className="mt-1 w-full rounded-md border border-input bg-background p-2 text-sm"
                 >
                   {wallets.map((w) => (
@@ -156,12 +162,12 @@ export function VoucherFormDialog({ onClose }: { onClose: () => void }) {
                     </option>
                   ))}
                 </select>
+                <FieldError message={errors.fromWalletId?.message} />
               </div>
               <div>
                 <Label className="text-xs">إلى</Label>
                 <select
-                  value={toWalletId}
-                  onChange={(e) => setToWalletId(e.target.value)}
+                  {...register("toWalletId")}
                   className="mt-1 w-full rounded-md border border-input bg-background p-2 text-sm"
                 >
                   {wallets.map((w) => (
@@ -170,6 +176,7 @@ export function VoucherFormDialog({ onClose }: { onClose: () => void }) {
                     </option>
                   ))}
                 </select>
+                <FieldError message={errors.toWalletId?.message} />
               </div>
             </div>
           )}
@@ -178,24 +185,26 @@ export function VoucherFormDialog({ onClose }: { onClose: () => void }) {
             <Label className="text-xs">المبلغ</Label>
             <Input
               type="number"
-              value={amount || ""}
-              onChange={(e) => setAmount(Number(e.target.value) || 0)}
+              step="any"
               placeholder="0.00"
+              {...register("amount", { valueAsNumber: true })}
             />
+            <FieldError message={errors.amount?.message} />
           </div>
           <div>
             <Label className="text-xs">ملاحظات</Label>
-            <Input value={notes} onChange={(e) => setNotes(e.target.value)} />
+            <Input {...register("notes")} />
           </div>
-        </div>
-        <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
-          <Button variant="outline" onClick={onClose}>
-            إلغاء
-          </Button>
-          <Button onClick={onSave} className="bg-cafe-gold text-cafe-ink hover:bg-cafe-gold-light">
-            حفظ السند — {formatCurrency(amount)}
-          </Button>
-        </DialogFooter>
+
+          <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
+            <Button type="button" variant="outline" onClick={onClose}>
+              إلغاء
+            </Button>
+            <Button type="submit" className="bg-cafe-gold text-cafe-ink hover:bg-cafe-gold-light">
+              حفظ السند — {formatCurrency(amount || 0)}
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );
